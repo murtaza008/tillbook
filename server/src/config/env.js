@@ -4,6 +4,8 @@ const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
   MONGODB_URI: z.string().optional(),
+  // Used when the URI has no database path (Atlas copy-paste strings usually don't).
+  MONGODB_DB: z.string().default('tillbook'),
   CLIENT_ORIGIN: z
     .string()
     .default('http://localhost:5173')

@@ -8,7 +8,7 @@ const app = createApp();
 const server = http.createServer(app);
 
 async function start() {
-  await connectDb(env.MONGODB_URI);
+  await connectDb(env.MONGODB_URI, env.MONGODB_DB);
   server.listen(env.PORT, () => logger.info(`API listening on http://localhost:${env.PORT}`));
 }
 
