@@ -14,6 +14,16 @@ const relativeFmt = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
 
 const toDate = (value) => (value instanceof Date ? value : new Date(value));
 
+const percentFmt = new Intl.NumberFormat('en-US', {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
+/** 65 → "65.0%", 61.14 → "61.1%". Always one decimal so columns line up. */
+export function formatPercent(value) {
+  return value === null || value === undefined ? '—' : `${percentFmt.format(value)}%`;
+}
+
 export function formatDate(value) {
   return value ? dateFmt.format(toDate(value)) : '—';
 }

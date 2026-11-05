@@ -1,18 +1,23 @@
+import { useEffect, useState } from 'react';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Command } from 'cmdk';
-import { CornerDownLeft, Search } from 'lucide-react';
+import { CornerDownLeft, Package, Search } from 'lucide-react';
 import { Dialog as D } from 'radix-ui';
 import { useNavigate } from 'react-router';
 import { navForRole } from '@/app/navigation';
 import { Kbd } from '@/components/ui/Kbd';
+import { useMoney } from '@/hooks/useMoney';
+import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 
 const groupHeading =
   '[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-fg-muted';
 
-function Item({ icon: Icon, children, hint, onSelect, value }) {
+function Item({ icon: Icon, children, hint, onSelect, value, keywords }) {
   return (
     <Command.Item
       value={value}
+      keywords={keywords}
       onSelect={onSelect}
       className="flex h-9 cursor-default items-center gap-2.5 rounded-md px-2 text-base text-fg outline-none select-none data-[selected=true]:bg-subtle"
     >
@@ -23,13 +28,35 @@ function Item({ icon: Icon, children, hint, onSelect, value }) {
   );
 }
 
+function useDebounced(value, delay = 150) {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const id = setTimeout(() => setDebounced(value), delay);
+    return () => clearTimeout(id);
+  }, [value, delay]);
+  return debounced;
+}
+
 /**
- * Ctrl+K palette. Pages for now; product, invoice and customer results are added
- * as those modules land.
+ * Ctrl+K palette: pages, plus products by name/SKU/barcode. Invoices and customers are
+ * added as those modules land.
  */
 export function CommandPalette({ open, onOpenChange, role }) {
   const navigate = useNavigate();
   const pages = navForRole(role);
+  const { format } = useMoney();
+  const [search, setSearch] = useState('');
+  const term = useDebounced(search.trim());
+
+  const products = useQuery({
+    queryKey: ['products', 'palette', term],
+    queryFn: ({ signal }) =>
+      api.get('/products', { query: { q: term, limit: 6 }, signal }).then((r) => r.data),
+    enabled: open && term.length >= 2,
+    staleTime: 30_000,
+    placeholderData: keepPreviousData,
+  });
+  const productResults = term.length >= 2 ? (products.data ?? []) : [];
 
   const go = (to) => {
     onOpenChange(false);
@@ -54,7 +81,9 @@ export function CommandPalette({ open, onOpenChange, role }) {
               <Search size={16} strokeWidth={1.75} className="text-fg-muted" aria-hidden="true" />
               <Command.Input
                 autoFocus
-                placeholder="Search pages and actions…"
+                value={search}
+                onValueChange={setSearch}
+                placeholder="Search pages, products, SKUs or barcodes…"
                 className="h-12 flex-1 bg-transparent text-md outline-none placeholder:text-fg-faint focus-visible:outline-none"
               />
               <Kbd>Esc</Kbd>
@@ -66,8 +95,28 @@ export function CommandPalette({ open, onOpenChange, role }) {
               )}
             >
               <Command.Empty className="px-3 py-8 text-center text-fg-muted">
-                No matches. Try a page name like “Products” or “Sales”.
+                {products.isFetching
+                  ? 'Searching…'
+                  : 'No matches. Try a page name, product name, SKU or barcode.'}
               </Command.Empty>
+              {productResults.length > 0 && (
+                <Command.Group heading="Products">
+                  {productResults.map((product) => (
+                    <Item
+                      key={product.id}
+                      value={`product ${product.id}`}
+                      // Server already matched these; the term keeps cmdk from filtering them out.
+                      keywords={[term, product.name, product.sku, product.barcode ?? '']}
+                      icon={Package}
+                      hint={`${format(product.sellingPrice)} · ${product.stock} in stock`}
+                      onSelect={() => go(`/products?product=${product.id}`)}
+                    >
+                      {product.name}
+                      <span className="ml-2 font-mono text-sm text-fg-muted">{product.sku}</span>
+                    </Item>
+                  ))}
+                </Command.Group>
+              )}
               <Command.Group heading="Pages">
                 {pages.map((page) => (
                   <Item

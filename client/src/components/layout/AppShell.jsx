@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Dialog as D } from 'radix-ui';
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { ChangePasswordDialog } from '@/features/auth/ChangePasswordDialog';
@@ -13,10 +13,10 @@ import { ServerStatusBanner } from './ServerStatusBanner';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 
-// cmdk is only downloaded the first time the palette opens.
-const CommandPalette = lazy(() =>
-  import('./CommandPalette').then((m) => ({ default: m.CommandPalette })),
-);
+// The palette (cmdk) is its own chunk, preloaded when the browser is idle so the first
+// Ctrl+K opens instantly and no typed characters are lost.
+const loadPalette = () => import('./CommandPalette');
+const CommandPalette = lazy(() => loadPalette().then((m) => ({ default: m.CommandPalette })));
 
 // Replaced by the shop name from Settings in phase 10.
 const SHOP_NAME = 'Northside Electronics';
@@ -39,6 +39,13 @@ export function AppShell() {
   const [passwordOpen, setPasswordOpen] = useState(false);
   const logout = useLogout();
   const location = useLocation();
+
+  useEffect(() => {
+    const idle = window.requestIdleCallback ?? ((fn) => setTimeout(fn, 1500));
+    const cancel = window.cancelIdleCallback ?? clearTimeout;
+    const handle = idle(() => loadPalette());
+    return () => cancel(handle);
+  }, []);
 
   useHotkey('mod+k', (event) => {
     event.preventDefault();

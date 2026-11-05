@@ -2,6 +2,7 @@ import { Check, ChevronDown } from 'lucide-react';
 import { Select as S } from 'radix-ui';
 import { cn } from '@/lib/cn';
 import { popoverSurface } from './DropdownMenu';
+import { useFieldProps } from './field-context';
 import { inputBase } from './Input';
 
 /**
@@ -9,20 +10,21 @@ import { inputBase } from './Input';
  *   <Select value={v} onValueChange={setV} options={[{ value, label }]} placeholder="All" />
  * Radix disallows an empty-string value, so use a sentinel like "all" for "no filter".
  */
-export function Select({
-  value,
-  defaultValue,
-  onValueChange,
-  options,
-  placeholder,
-  className,
-  disabled,
-  name,
-  id,
-  'aria-label': ariaLabel,
-  'aria-invalid': ariaInvalid,
-  'aria-describedby': ariaDescribedBy,
-}) {
+export function Select(props) {
+  const {
+    value,
+    defaultValue,
+    onValueChange,
+    options,
+    placeholder,
+    className,
+    disabled,
+    name,
+    id,
+    'aria-label': ariaLabel,
+    'aria-invalid': ariaInvalid,
+    'aria-describedby': ariaDescribedBy,
+  } = useFieldProps(props);
   return (
     <S.Root
       value={value}

@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { useFieldProps } from './field-context';
 import { inputBase } from './Input';
 
-export function PasswordInput({ className, ...props }) {
+export function PasswordInput({ className, ...rest }) {
+  const props = useFieldProps(rest);
   const [visible, setVisible] = useState(false);
   return (
     <div className="relative">
