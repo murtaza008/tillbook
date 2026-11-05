@@ -1,7 +1,9 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Dialog as D } from 'radix-ui';
 import { Navigate, Outlet, useLocation } from 'react-router';
+import { useQuery } from '@tanstack/react-query';
 import { ChangePasswordDialog } from '@/features/auth/ChangePasswordDialog';
+import { stockSummaryQuery } from '@/features/stock/api';
 import { useLogout } from '@/features/auth/api';
 import { useHotkey } from '@/hooks/useHotkey';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
@@ -37,6 +39,8 @@ export function AppShell() {
   };
 
   const [passwordOpen, setPasswordOpen] = useState(false);
+  // Low-stock count for the sidebar badge (admins only; the endpoint is admin-only).
+  const stockSummary = useQuery({ ...stockSummaryQuery, enabled: user?.role === 'admin' });
   const logout = useLogout();
   const location = useLocation();
 
@@ -60,7 +64,7 @@ export function AppShell() {
     return <Navigate to={to} replace />;
   }
 
-  const badges = { lowStock: 0 };
+  const badges = { lowStock: stockSummary.data?.lowStock ?? 0 };
 
   return (
     <div className="flex h-dvh overflow-hidden">

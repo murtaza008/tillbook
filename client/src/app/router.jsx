@@ -20,7 +20,16 @@ const appRoutes = [
   { path: 'customers', lazy: page(() => import('@/pages/Customers')) },
 
   { path: 'dashboard', loader: requireAdmin, lazy: page(() => import('@/pages/Dashboard')) },
-  { path: 'stock', loader: requireAdmin, lazy: page(() => import('@/pages/Stock')) },
+  {
+    path: 'stock',
+    loader: requireAdmin,
+    lazy: page(() => import('@/pages/stock/StockLayout')),
+    children: [
+      { index: true, lazy: page(() => import('@/pages/stock/Movements')) },
+      { path: 'receipts', lazy: page(() => import('@/pages/stock/Receipts')) },
+      { path: 'low', lazy: page(() => import('@/pages/stock/LowStock')) },
+    ],
+  },
   { path: 'reports', loader: requireAdmin, lazy: page(() => import('@/pages/Reports')) },
   { path: 'activity', loader: requireAdmin, lazy: page(() => import('@/pages/Activity')) },
   {

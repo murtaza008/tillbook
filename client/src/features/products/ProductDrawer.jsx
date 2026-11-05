@@ -1,5 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, History, Pencil, ReceiptText, ArrowLeftRight } from 'lucide-react';
+import {
+  ArrowLeftRight,
+  ArrowRight,
+  History,
+  PackagePlus,
+  Pencil,
+  ReceiptText,
+  SlidersHorizontal,
+} from 'lucide-react';
 import { Alert } from '@/components/ui/Alert';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -11,6 +19,8 @@ import { useIsAdmin } from '@/hooks/useCurrentUser';
 import { useMoney } from '@/hooks/useMoney';
 import { cn } from '@/lib/cn';
 import { formatDate, formatDateTime, formatPercent } from '@/lib/format';
+import { productMovementsQuery } from '@/features/stock/api';
+import { MovementReference, MovementType, QuantityChange } from '@/features/stock/MovementCells';
 import { priceHistoryQuery, productQuery } from './api';
 import { STOCK_LABELS } from './constants';
 
@@ -104,6 +114,52 @@ function PriceHistory({ productId, isAdmin }) {
   );
 }
 
+function ProductMovements({ productId }) {
+  const movements = useQuery(productMovementsQuery(productId));
+  if (movements.isPending) {
+    return (
+      <div className="flex flex-col gap-3 py-2">
+        {[0, 1, 2].map((i) => (
+          <SkeletonText key={i} className="w-full" />
+        ))}
+      </div>
+    );
+  }
+  if (!movements.data?.length) {
+    return (
+      <EmptyState
+        icon={ArrowLeftRight}
+        title="No stock movements yet"
+        description="Every receipt, sale, return and adjustment of this product will be listed here."
+        className="py-10"
+      />
+    );
+  }
+  return (
+    <ol className="flex flex-col">
+      {movements.data.map((m) => (
+        <li
+          key={m.id}
+          className="grid grid-cols-[auto_1fr_auto] items-center gap-3 border-b border-border py-2.5 last:border-b-0"
+        >
+          <MovementType type={m.type} />
+          <div className="flex min-w-0 flex-col">
+            <MovementReference movement={m} />
+            <span className="text-xs text-fg-muted">
+              {formatDateTime(m.createdAt)}
+              {m.userName && ` · ${m.userName}`}
+            </span>
+          </div>
+          <div className="flex flex-col items-end">
+            <QuantityChange quantity={m.quantity} />
+            <span className="text-xs text-fg-muted tabular-nums">→ {m.balanceAfter}</span>
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function DrawerSkeleton() {
   return (
     <div className="flex flex-col gap-4 p-5">
@@ -119,7 +175,15 @@ function DrawerSkeleton() {
 }
 
 /** Product detail panel. Opened by row click; the id lives in the URL (?product=). */
-export function ProductDrawer({ productId, onOpenChange, onEdit, onRestore, restoring }) {
+export function ProductDrawer({
+  productId,
+  onOpenChange,
+  onEdit,
+  onReceive,
+  onAdjust,
+  onRestore,
+  restoring,
+}) {
   const isAdmin = useIsAdmin();
   const { format } = useMoney();
   const query = useQuery(productQuery(productId));
@@ -135,9 +199,17 @@ export function ProductDrawer({ productId, onOpenChange, onEdit, onRestore, rest
           isAdmin &&
           product &&
           !product.deletedAt && (
-            <Button size="sm" onClick={() => onEdit(product)}>
-              <Pencil strokeWidth={1.75} /> Edit
-            </Button>
+            <>
+              <Button size="sm" variant="ghost" onClick={() => onAdjust(product)}>
+                <SlidersHorizontal strokeWidth={1.75} /> Adjust
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => onReceive(product)}>
+                <PackagePlus strokeWidth={1.75} /> Receive
+              </Button>
+              <Button size="sm" onClick={() => onEdit(product)}>
+                <Pencil strokeWidth={1.75} /> Edit
+              </Button>
+            </>
           )
         }
       >
@@ -241,13 +313,8 @@ export function ProductDrawer({ productId, onOpenChange, onEdit, onRestore, rest
                 <PriceHistory productId={product.id} isAdmin={isAdmin} />
               </TabsContent>
 
-              <TabsContent value="movements">
-                <EmptyState
-                  icon={ArrowLeftRight}
-                  title="No stock movements yet"
-                  description="Every receipt, sale, return and adjustment of this product will be listed here."
-                  className="py-10"
-                />
+              <TabsContent value="movements" className="pt-1">
+                <ProductMovements productId={product.id} />
               </TabsContent>
 
               <TabsContent value="sales">

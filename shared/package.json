@@ -8,7 +8,8 @@
     ".": "./src/index.js",
     "./money": "./src/money.js",
     "./constants": "./src/constants.js",
-    "./schemas": "./src/schemas/index.js"
+    "./schemas": "./src/schemas/index.js",
+    "./ledger": "./src/ledger.js"
   },
   "scripts": {
     "test": "vitest run"

@@ -15,7 +15,13 @@ function zodFields(error) {
 
 function toResponse(err) {
   if (err instanceof AppError) {
-    return { status: err.status, code: err.code, message: err.message, fields: err.fields };
+    return {
+      status: err.status,
+      code: err.code,
+      message: err.message,
+      fields: err.fields,
+      details: err.details,
+    };
   }
   if (err instanceof ZodError) {
     return {
@@ -75,6 +81,8 @@ export function errorHandler(err, req, res, _next) {
     });
     return;
   }
-  const { status, code, message, fields } = known;
-  res.status(status).json({ error: { code, message, ...(fields ? { fields } : {}) } });
+  const { status, code, message, fields, details } = known;
+  res.status(status).json({
+    error: { code, message, ...(fields ? { fields } : {}), ...(details ? { details } : {}) },
+  });
 }

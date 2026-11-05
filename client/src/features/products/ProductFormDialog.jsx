@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
 import { Controller, useForm, useWatch } from 'react-hook-form';
@@ -8,15 +8,9 @@ import { productSchema } from '@tillbook/shared/schemas';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { Switch } from '@/components/ui/Checkbox';
-import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
-import {
-  Dialog,
-  DialogBody,
-  DialogClose,
-  DialogContent,
-  DialogFooter,
-} from '@/components/ui/Dialog';
+import { DialogBody, DialogClose, DialogFooter } from '@/components/ui/Dialog';
 import { Field, FieldLabel } from '@/components/ui/Field';
+import { FormDialog } from '@/components/ui/FormDialog';
 import { Input } from '@/components/ui/Input';
 import { MoneyInput } from '@/components/ui/MoneyInput';
 import { Select } from '@/components/ui/Select';
@@ -101,7 +95,7 @@ function MarginHint({ control, digits }) {
   );
 }
 
-function ProductForm({ product, dirtyRef, onDone, onManageCategories }) {
+function ProductForm({ product, setDirty, onDone, onManageCategories }) {
   const { digits } = useMoney();
   const save = useSaveProduct();
   const categories = useQuery(categoriesQuery);
@@ -114,8 +108,8 @@ function ProductForm({ product, dirtyRef, onDone, onManageCategories }) {
   });
   const { errors, isDirty } = form.formState;
   useEffect(() => {
-    dirtyRef.current = isDirty && !save.isSuccess;
-  }, [dirtyRef, isDirty, save.isSuccess]);
+    setDirty(isDirty && !save.isSuccess);
+  }, [setDirty, isDirty, save.isSuccess]);
 
   const onSubmit = form.handleSubmit((values) =>
     save.mutate(
@@ -272,51 +266,29 @@ function ProductForm({ product, dirtyRef, onDone, onManageCategories }) {
 
 /** Add/edit product. Closing with unsaved changes asks before discarding them. */
 export function ProductFormDialog({ open, onOpenChange, product, onSaved, onManageCategories }) {
-  const dirtyRef = useRef(false);
-  const [confirmDiscard, setConfirmDiscard] = useState(false);
-
-  const requestClose = (next) => {
-    if (!next && dirtyRef.current) setConfirmDiscard(true);
-    else onOpenChange(next);
-  };
-
   return (
-    <>
-      <Dialog open={open} onOpenChange={requestClose}>
-        <DialogContent
-          size="lg"
-          title={product ? `Edit ${product.name}` : 'Add product'}
-          description={
-            product ? product.sku : 'Add an item you sell. You can import a spreadsheet later.'
-          }
-        >
-          {open && (
-            <ProductForm
-              key={product?.id ?? 'new'}
-              product={product}
-              dirtyRef={dirtyRef}
-              onManageCategories={onManageCategories}
-              onDone={(saved) => {
-                dirtyRef.current = false;
-                onOpenChange(false);
-                onSaved?.(saved);
-              }}
-            />
-          )}
-        </DialogContent>
-      </Dialog>
-      <ConfirmDialog
-        open={confirmDiscard}
-        onOpenChange={setConfirmDiscard}
-        title="Discard changes?"
-        description="The changes you made to this product will be lost."
-        confirmLabel="Discard"
-        onConfirm={() => {
-          dirtyRef.current = false;
-          setConfirmDiscard(false);
-          onOpenChange(false);
-        }}
-      />
-    </>
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      size="lg"
+      title={product ? `Edit ${product.name}` : 'Add product'}
+      description={
+        product ? product.sku : 'Add an item you sell. You can import a spreadsheet later.'
+      }
+      discardDescription="The changes you made to this product will be lost."
+    >
+      {({ setDirty, close }) => (
+        <ProductForm
+          key={product?.id ?? 'new'}
+          product={product}
+          setDirty={setDirty}
+          onManageCategories={onManageCategories}
+          onDone={(saved) => {
+            close();
+            onSaved?.(saved);
+          }}
+        />
+      )}
+    </FormDialog>
   );
 }

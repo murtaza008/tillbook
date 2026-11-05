@@ -1,6 +1,16 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Ellipsis, Eye, FolderTree, Package, Pencil, Plus, Trash2 } from 'lucide-react';
+import {
+  Ellipsis,
+  Eye,
+  FolderTree,
+  Package,
+  PackagePlus,
+  Pencil,
+  Plus,
+  SlidersHorizontal,
+  Trash2,
+} from 'lucide-react';
 import { useSearchParams } from 'react-router';
 import { Page } from '@/components/layout/Page';
 import { Badge } from '@/components/ui/Badge';
@@ -29,6 +39,8 @@ import { CategoriesDialog } from '@/features/products/CategoriesDialog';
 import { ProductDrawer } from '@/features/products/ProductDrawer';
 import { ProductFormDialog } from '@/features/products/ProductFormDialog';
 import { StockCell } from '@/features/products/StockBadge';
+import { AdjustStockDialog } from '@/features/stock/AdjustStockDialog';
+import { ReceiveStockDialog } from '@/features/stock/ReceiveStockDialog';
 import { useIsAdmin } from '@/hooks/useCurrentUser';
 import { toApiQuery, useListParams } from '@/hooks/useListParams';
 import { useMoney } from '@/hooks/useMoney';
@@ -60,6 +72,8 @@ export default function ProductsPage() {
   const [editing, setEditing] = useState(null); // product | 'new' | null
   const [deleting, setDeleting] = useState(null);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
+  const [receiving, setReceiving] = useState(null); // products[] | null
+  const [adjusting, setAdjusting] = useState(null); // product | null
 
   const openProduct = (id) =>
     setSearch((prev) => {
@@ -189,6 +203,12 @@ export default function ProductsPage() {
                   <>
                     <DropdownMenuItem onSelect={() => setEditing(p)}>
                       <Pencil strokeWidth={1.75} /> Edit
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => setReceiving([p])}>
+                      <PackagePlus strokeWidth={1.75} /> Receive stock
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => setAdjusting(p)}>
+                      <SlidersHorizontal strokeWidth={1.75} /> Adjust stock
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem tone="danger" onSelect={() => setDeleting(p)}>
@@ -338,6 +358,8 @@ export default function ProductsPage() {
         productId={openId}
         onOpenChange={(open) => !open && closeProduct()}
         onEdit={(p) => setEditing(p)}
+        onReceive={(p) => setReceiving([p])}
+        onAdjust={(p) => setAdjusting(p)}
         onRestore={restoreProduct}
         restoring={restore.isPending}
       />
@@ -351,6 +373,16 @@ export default function ProductsPage() {
             onManageCategories={() => setCategoriesOpen(true)}
           />
           <CategoriesDialog open={categoriesOpen} onOpenChange={setCategoriesOpen} />
+          <ReceiveStockDialog
+            open={receiving !== null}
+            onOpenChange={(open) => !open && setReceiving(null)}
+            products={receiving ?? []}
+          />
+          <AdjustStockDialog
+            open={adjusting !== null}
+            onOpenChange={(open) => !open && setAdjusting(null)}
+            product={adjusting}
+          />
           <ConfirmDialog
             open={deleting !== null}
             onOpenChange={(open) => !open && setDeleting(null)}

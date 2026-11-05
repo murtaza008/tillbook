@@ -7,7 +7,7 @@ test.describe('app shell', () => {
     await signInAsDemo(page, 'admin');
 
     const nav = page.getByRole('navigation', { name: 'Main' });
-    await nav.getByRole('link', { name: 'Products' }).click();
+    await nav.getByRole('link', { name: 'Products', exact: true }).click();
     await expect(page).toHaveURL(/\/products$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Products' })).toBeVisible();
 

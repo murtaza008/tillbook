@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Command } from 'cmdk';
 import { CornerDownLeft, Package, Search } from 'lucide-react';
@@ -6,6 +6,7 @@ import { Dialog as D } from 'radix-ui';
 import { useNavigate } from 'react-router';
 import { navForRole } from '@/app/navigation';
 import { Kbd } from '@/components/ui/Kbd';
+import { useDebounced } from '@/hooks/useDebounced';
 import { useMoney } from '@/hooks/useMoney';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -26,15 +27,6 @@ function Item({ icon: Icon, children, hint, onSelect, value, keywords }) {
       {hint && <span className="text-sm text-fg-muted">{hint}</span>}
     </Command.Item>
   );
-}
-
-function useDebounced(value, delay = 150) {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const id = setTimeout(() => setDebounced(value), delay);
-    return () => clearTimeout(id);
-  }, [value, delay]);
-  return debounced;
 }
 
 /**

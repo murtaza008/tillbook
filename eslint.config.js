@@ -58,6 +58,11 @@ export default defineConfig([
     },
   },
   {
+    // CLI scripts report to the terminal.
+    files: ['server/scripts/**/*.js'],
+    rules: { 'no-console': 'off' },
+  },
+  {
     files: ['client/e2e/**/*.js'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
