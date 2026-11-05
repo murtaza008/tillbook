@@ -8,11 +8,11 @@ export default function NotFoundPage() {
         <p className="font-mono text-sm text-fg-muted">404</p>
         <h1 className="text-xl font-semibold">This page does not exist</h1>
         <p className="text-fg-secondary">
-          The link may be old or mistyped. Go back to the dashboard and use search to find what you
+          The link may be old or mistyped. Go back to the start and use search to find what you
           need.
         </p>
         <Button variant="primary" asChild className="mt-2">
-          <Link to="/dashboard">Go to dashboard</Link>
+          <Link to="/">Go to Tillbook</Link>
         </Button>
       </div>
     </div>

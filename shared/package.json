@@ -7,7 +7,8 @@
   "exports": {
     ".": "./src/index.js",
     "./money": "./src/money.js",
-    "./constants": "./src/constants.js"
+    "./constants": "./src/constants.js",
+    "./schemas": "./src/schemas/index.js"
   },
   "scripts": {
     "test": "vitest run"

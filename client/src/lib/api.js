@@ -27,11 +27,7 @@ function buildUrl(path, query) {
   return url;
 }
 
-/**
- * fetch wrapper: JSON in/out, cookies included, one error type.
- * Usage: api.get('/products', { query: { page: 1 } }), api.post('/sales', body)
- */
-async function request(method, path, { body, query, signal, headers } = {}) {
+async function send(method, path, { body, query, signal, headers } = {}) {
   const isForm = body instanceof FormData;
   let response;
   try {
@@ -70,6 +66,52 @@ async function request(method, path, { body, query, signal, headers } = {}) {
     });
   }
   return payload;
+}
+
+// Endpoints whose 401 means "wrong credentials", not "access token expired".
+const NO_REFRESH = new Set(['/auth/login', '/auth/demo', '/auth/refresh', '/auth/logout']);
+
+const sessionListeners = { refreshed: () => {}, expired: () => {} };
+
+/** Let the session module react to silent refreshes and expiry without a circular import. */
+export function onSessionEvents({ refreshed, expired }) {
+  if (refreshed) sessionListeners.refreshed = refreshed;
+  if (expired) sessionListeners.expired = expired;
+}
+
+let refreshInFlight = null;
+
+/** One refresh at a time, however many requests hit a 401 together. */
+function refreshSession() {
+  refreshInFlight ??= send('POST', '/auth/refresh')
+    .then((payload) => {
+      sessionListeners.refreshed(payload?.user ?? null);
+      return payload;
+    })
+    .finally(() => {
+      refreshInFlight = null;
+    });
+  return refreshInFlight;
+}
+
+/**
+ * fetch wrapper: JSON in/out, cookies included, one error type. An expired access token
+ * is refreshed transparently and the request retried once.
+ * Usage: api.get('/products', { query: { page: 1 } }), api.post('/sales', body)
+ */
+async function request(method, path, options) {
+  try {
+    return await send(method, path, options);
+  } catch (err) {
+    if (err?.status !== 401 || NO_REFRESH.has(path)) throw err;
+    try {
+      await refreshSession();
+    } catch (refreshError) {
+      if (refreshError?.status === 401) sessionListeners.expired();
+      throw err;
+    }
+    return send(method, path, options);
+  }
 }
 
 export const api = {

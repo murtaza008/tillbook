@@ -4,7 +4,7 @@ import { Kbd } from '@/components/ui/Kbd';
 import { modKeyLabel } from '@/hooks/useHotkey';
 import { UserMenu } from './UserMenu';
 
-export function TopBar({ user, onOpenPalette, onOpenMenu, onSignOut }) {
+export function TopBar({ user, onOpenPalette, onOpenMenu, onSignOut, onChangePassword }) {
   return (
     <header className="flex h-12 shrink-0 items-center gap-3 border-b border-border bg-surface px-3 md:px-4">
       {onOpenMenu && (
@@ -16,7 +16,7 @@ export function TopBar({ user, onOpenPalette, onOpenMenu, onSignOut }) {
       <button
         type="button"
         onClick={onOpenPalette}
-        className="flex h-8 w-full max-w-[420px] items-center gap-2 rounded-md border border-border bg-bg px-2.5 text-left text-base text-fg-faint transition-colors duration-150 hover:border-border-strong hover:bg-surface"
+        className="flex h-8 w-full max-w-105 items-center gap-2 rounded-md border border-border bg-bg px-2.5 text-left text-base text-fg-faint transition-colors duration-150 hover:border-border-strong hover:bg-surface"
       >
         <Search
           size={16}
@@ -33,7 +33,7 @@ export function TopBar({ user, onOpenPalette, onOpenMenu, onSignOut }) {
       </button>
 
       <div className="ml-auto flex items-center gap-2">
-        <UserMenu user={user} onSignOut={onSignOut} />
+        <UserMenu user={user} onSignOut={onSignOut} onChangePassword={onChangePassword} />
       </div>
     </header>
   );

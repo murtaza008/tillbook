@@ -1,4 +1,4 @@
-import { ChevronDown, LogOut } from 'lucide-react';
+import { ChevronDown, KeyRound, LogOut } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import {
   DropdownMenu,
@@ -18,12 +18,13 @@ function initials(name = '') {
     .join('');
 }
 
-export function UserMenu({ user, onSignOut }) {
+export function UserMenu({ user, onSignOut, onChangePassword }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
           type="button"
+          aria-label={`Account menu for ${user.name}, ${user.role === 'admin' ? 'Admin' : 'Staff'}`}
           className="flex h-8 items-center gap-2 rounded-md pr-1.5 pl-1 text-base transition-colors duration-150 hover:bg-hover data-[state=open]:bg-hover"
         >
           <span
@@ -48,6 +49,10 @@ export function UserMenu({ user, onSignOut }) {
           <span className="truncate">{user.email}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={onChangePassword}>
+          <KeyRound strokeWidth={1.75} />
+          Change password
+        </DropdownMenuItem>
         <DropdownMenuItem onSelect={onSignOut}>
           <LogOut strokeWidth={1.75} />
           Sign out

@@ -1,5 +1,21 @@
 import { z } from 'zod';
 
+const bool = (fallback) =>
+  z
+    .enum(['true', 'false', '1', '0'])
+    .optional()
+    .transform((value) => (value === undefined ? fallback : value === 'true' || value === '1'));
+
+const NODE_ENV = process.env.NODE_ENV ?? 'development';
+const isProd = NODE_ENV === 'production';
+const isTest = NODE_ENV === 'test';
+
+// Tests get throwaway secrets; dev and prod must set real ones.
+const secret = (name) =>
+  isTest
+    ? z.string().default(`test-${name}-secret-that-is-long-enough-123`)
+    : z.string().min(32, `${name} must be at least 32 characters`);
+
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
@@ -11,6 +27,29 @@ const schema = z.object({
     .default('http://localhost:5173')
     .transform((value) => value.split(',').map((origin) => origin.trim().replace(/\/$/, ''))),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+
+  JWT_ACCESS_SECRET: secret('JWT_ACCESS_SECRET'),
+  JWT_REFRESH_SECRET: secret('JWT_REFRESH_SECRET'),
+  ACCESS_TOKEN_MINUTES: z.coerce.number().int().positive().default(15),
+  REFRESH_TOKEN_DAYS: z.coerce.number().int().positive().default(7),
+  BCRYPT_ROUNDS: z.coerce
+    .number()
+    .int()
+    .min(4)
+    .max(15)
+    .default(isTest ? 4 : 12),
+  // "none" is needed only if the client and API live on different sites.
+  COOKIE_SAMESITE: z.enum(['lax', 'strict', 'none']).default('lax'),
+  COOKIE_SECURE: bool(isProd),
+  AUTH_RATE_LIMIT: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(isTest ? 10_000 : 20),
+
+  // Public demo: enables "Try as Admin/Staff" and creates the demo accounts on start.
+  DEMO_MODE: bool(false),
+  DEMO_PASSWORD: z.string().min(8).default('tillbook-demo'),
 });
 
 const parsed = schema.safeParse(process.env);
@@ -20,8 +59,4 @@ if (!parsed.success) {
   process.exit(1);
 }
 
-export const env = Object.freeze({
-  ...parsed.data,
-  isProd: parsed.data.NODE_ENV === 'production',
-  isTest: parsed.data.NODE_ENV === 'test',
-});
+export const env = Object.freeze({ ...parsed.data, isProd, isTest });

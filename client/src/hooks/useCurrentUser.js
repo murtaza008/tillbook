@@ -1,13 +1,11 @@
-/**
- * Placeholder until auth lands in phase 1, which replaces this with the session query.
- */
-const PLACEHOLDER_USER = {
-  id: 'placeholder',
-  name: 'Amira Khan',
-  email: 'admin@demo.tillbook.app',
-  role: 'admin',
-};
+import { useQuery } from '@tanstack/react-query';
+import { sessionQuery } from '@/lib/session';
 
+/** The signed-in user (null when signed out). Inside the app shell it is always set. */
 export function useCurrentUser() {
-  return PLACEHOLDER_USER;
+  return useQuery(sessionQuery).data ?? null;
+}
+
+export function useIsAdmin() {
+  return useCurrentUser()?.role === 'admin';
 }

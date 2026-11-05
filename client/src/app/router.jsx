@@ -1,4 +1,8 @@
-import { createBrowserRouter, Navigate } from 'react-router';
+import { createBrowserRouter, redirect } from 'react-router';
+import { BootScreen } from '@/components/layout/BootScreen';
+import { RootLayout } from '@/components/layout/RootLayout';
+import { getSession, requireAdmin, requireUser, safeNext } from '@/lib/session';
+import { homePathForRole } from './navigation';
 import { RouteError } from './RouteError';
 
 /** Lazy route helper: each page is its own chunk. */
@@ -7,17 +11,27 @@ const page = (load) => async () => {
   return { Component };
 };
 
+// Staff can open these; everything else is admin-only (checked again on the server).
 const appRoutes = [
-  { path: 'dashboard', lazy: page(() => import('@/pages/Dashboard')) },
   { path: 'pos', lazy: page(() => import('@/pages/Pos')) },
   { path: 'sales', lazy: page(() => import('@/pages/Sales')) },
   { path: 'returns', lazy: page(() => import('@/pages/Returns')) },
   { path: 'products', lazy: page(() => import('@/pages/Products')) },
-  { path: 'stock', lazy: page(() => import('@/pages/Stock')) },
   { path: 'customers', lazy: page(() => import('@/pages/Customers')) },
-  { path: 'reports', lazy: page(() => import('@/pages/Reports')) },
-  { path: 'activity', lazy: page(() => import('@/pages/Activity')) },
-  { path: 'settings', lazy: page(() => import('@/pages/Settings')) },
+
+  { path: 'dashboard', loader: requireAdmin, lazy: page(() => import('@/pages/Dashboard')) },
+  { path: 'stock', loader: requireAdmin, lazy: page(() => import('@/pages/Stock')) },
+  { path: 'reports', loader: requireAdmin, lazy: page(() => import('@/pages/Reports')) },
+  { path: 'activity', loader: requireAdmin, lazy: page(() => import('@/pages/Activity')) },
+  {
+    path: 'settings',
+    loader: requireAdmin,
+    lazy: page(() => import('@/pages/settings/SettingsLayout')),
+    children: [
+      { index: true, lazy: page(() => import('@/pages/settings/ShopSettings')) },
+      { path: 'users', lazy: page(() => import('@/pages/settings/Users')) },
+    ],
+  },
 ];
 
 if (import.meta.env.DEV) {
@@ -25,17 +39,42 @@ if (import.meta.env.DEV) {
 }
 
 export const router = createBrowserRouter([
-  // Landing page arrives in phase 11, login in phase 1.
-  { path: '/', element: <Navigate to="/dashboard" replace /> },
   {
-    // The shell is its own chunk so public pages (landing, login) stay light.
-    lazy: async () => {
-      const { AppShell } = await import('@/components/layout/AppShell');
-      return { Component: AppShell };
-    },
+    id: 'root',
+    Component: RootLayout,
+    HydrateFallback: BootScreen,
     ErrorBoundary: RouteError,
-    HydrateFallback: () => null,
-    children: appRoutes,
+    children: [
+      {
+        // The public landing page replaces this redirect in phase 11.
+        path: '/',
+        loader: async () => {
+          const user = await getSession();
+          throw redirect(user ? homePathForRole(user.role) : '/login');
+        },
+      },
+      {
+        path: '/login',
+        loader: async ({ request }) => {
+          const user = await getSession();
+          if (user) {
+            const next = safeNext(new URL(request.url).searchParams.get('next'));
+            throw redirect(next ?? homePathForRole(user.role));
+          }
+          return null;
+        },
+        lazy: page(() => import('@/pages/Login')),
+      },
+      {
+        loader: requireUser,
+        lazy: async () => {
+          const { AppShell } = await import('@/components/layout/AppShell');
+          return { Component: AppShell };
+        },
+        ErrorBoundary: RouteError,
+        children: appRoutes,
+      },
+      { path: '*', lazy: page(() => import('@/pages/NotFound')) },
+    ],
   },
-  { path: '*', lazy: page(() => import('@/pages/NotFound')) },
 ]);

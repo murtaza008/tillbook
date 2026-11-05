@@ -1,9 +1,12 @@
 import { lazy, Suspense, useState } from 'react';
 import { Dialog as D } from 'radix-ui';
-import { Outlet } from 'react-router';
+import { Navigate, Outlet, useLocation } from 'react-router';
+import { ChangePasswordDialog } from '@/features/auth/ChangePasswordDialog';
+import { useLogout } from '@/features/auth/api';
 import { useHotkey } from '@/hooks/useHotkey';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useIsDesktopWide, useIsMobile } from '@/hooks/useMediaQuery';
+import { sessionEndReason } from '@/lib/session';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { PageSkeleton } from './PageSkeleton';
 import { ServerStatusBanner } from './ServerStatusBanner';
@@ -15,6 +18,7 @@ const CommandPalette = lazy(() =>
   import('./CommandPalette').then((m) => ({ default: m.CommandPalette })),
 );
 
+// Replaced by the shop name from Settings in phase 10.
 const SHOP_NAME = 'Northside Electronics';
 
 export function AppShell() {
@@ -32,10 +36,22 @@ export function AppShell() {
     setPaletteOpenState(next);
   };
 
+  const [passwordOpen, setPasswordOpen] = useState(false);
+  const logout = useLogout();
+  const location = useLocation();
+
   useHotkey('mod+k', (event) => {
     event.preventDefault();
     setPaletteOpen(!paletteOpen);
   });
+
+  // Session ended while the app was open. After an expiry, come back to the same page;
+  // after a deliberate sign-out, don't.
+  if (!user) {
+    const next = encodeURIComponent(location.pathname + location.search);
+    const to = sessionEndReason() === 'signed_out' ? '/login' : `/login?next=${next}`;
+    return <Navigate to={to} replace />;
+  }
 
   const badges = { lowStock: 0 };
 
@@ -86,7 +102,8 @@ export function AppShell() {
           user={user}
           onOpenPalette={() => setPaletteOpen(true)}
           onOpenMenu={isMobile ? () => setMobileNavOpen(true) : undefined}
-          onSignOut={() => {}}
+          onSignOut={() => logout.mutate()}
+          onChangePassword={() => setPasswordOpen(true)}
         />
         <main
           id="main"
@@ -98,6 +115,8 @@ export function AppShell() {
           </Suspense>
         </main>
       </div>
+
+      <ChangePasswordDialog open={passwordOpen} onOpenChange={setPasswordOpen} user={user} />
 
       {paletteLoaded && (
         <Suspense fallback={null}>

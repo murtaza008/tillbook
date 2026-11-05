@@ -3,12 +3,17 @@ import { createApp } from '#src/app.js';
 import { connectDb, disconnectDb } from '#src/config/db.js';
 import { env } from '#src/config/env.js';
 import { logger } from '#src/lib/logger.js';
+import { ensureDemoUsers } from '#src/services/auth.service.js';
 
 const app = createApp();
 const server = http.createServer(app);
 
 async function start() {
   await connectDb(env.MONGODB_URI, env.MONGODB_DB);
+  if (env.DEMO_MODE) {
+    await ensureDemoUsers();
+    logger.info('Demo mode on: demo accounts ready');
+  }
   server.listen(env.PORT, () => logger.info(`API listening on http://localhost:${env.PORT}`));
 }
 

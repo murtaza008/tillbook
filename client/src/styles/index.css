@@ -77,6 +77,16 @@
   --animate-drawer-out: drawer-out 140ms var(--ease-out);
   --animate-pop-in: pop-in 120ms var(--ease-out);
   --animate-shimmer: shimmer 1.4s ease-in-out infinite;
+  --animate-progress: progress 1.1s ease-in-out infinite;
+
+  @keyframes progress {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(250%);
+    }
+  }
 
   @keyframes fade-in {
     from {

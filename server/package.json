@@ -10,8 +10,14 @@
   "scripts": {
     "dev": "node --watch-path=src --watch-path=../shared/src --env-file-if-exists=.env src/index.js",
     "start": "node --env-file-if-exists=.env src/index.js",
+    "e2e:server": "node scripts/e2e-server.js",
     "test": "vitest run",
     "test:watch": "vitest"
+  },
+  "config": {
+    "mongodbMemoryServer": {
+      "downloadDir": "../node_modules/.cache/mongodb-memory-server"
+    }
   },
   "dependencies": {
     "@tillbook/shared": "^0.0.0",
