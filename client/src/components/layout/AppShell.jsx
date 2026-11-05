@@ -1,0 +1,109 @@
+import { lazy, Suspense, useState } from 'react';
+import { Dialog as D } from 'radix-ui';
+import { Outlet } from 'react-router';
+import { useHotkey } from '@/hooks/useHotkey';
+import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { useIsDesktopWide, useIsMobile } from '@/hooks/useMediaQuery';
+import { useCurrentUser } from '@/hooks/useCurrentUser';
+import { PageSkeleton } from './PageSkeleton';
+import { ServerStatusBanner } from './ServerStatusBanner';
+import { Sidebar } from './Sidebar';
+import { TopBar } from './TopBar';
+
+// cmdk is only downloaded the first time the palette opens.
+const CommandPalette = lazy(() =>
+  import('./CommandPalette').then((m) => ({ default: m.CommandPalette })),
+);
+
+const SHOP_NAME = 'Northside Electronics';
+
+export function AppShell() {
+  const user = useCurrentUser();
+  const isMobile = useIsMobile();
+  const isWide = useIsDesktopWide();
+  // null = automatic: expanded on wide screens, icons-only on tablets.
+  const [sidebarPref, setSidebarPref] = useLocalStorage('tillbook:sidebar-collapsed', null);
+  const collapsed = sidebarPref ?? !isWide;
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [paletteOpen, setPaletteOpenState] = useState(false);
+  const [paletteLoaded, setPaletteLoaded] = useState(false);
+  const setPaletteOpen = (next) => {
+    setPaletteLoaded(true);
+    setPaletteOpenState(next);
+  };
+
+  useHotkey('mod+k', (event) => {
+    event.preventDefault();
+    setPaletteOpen(!paletteOpen);
+  });
+
+  const badges = { lowStock: 0 };
+
+  return (
+    <div className="flex h-dvh overflow-hidden">
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-md bg-surface px-3 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+      >
+        Skip to content
+      </a>
+
+      {!isMobile && (
+        <Sidebar
+          role={user.role}
+          shopName={SHOP_NAME}
+          collapsed={collapsed}
+          onToggle={() => setSidebarPref(!collapsed)}
+          badges={badges}
+        />
+      )}
+
+      {isMobile && (
+        <D.Root open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
+          <D.Portal>
+            <D.Overlay className="fixed inset-0 z-50 bg-fg/30 data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
+            <D.Content
+              aria-describedby={undefined}
+              className="fixed inset-y-0 left-0 z-50 shadow-dialog data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in"
+            >
+              <D.Title className="sr-only">Navigation</D.Title>
+              <Sidebar
+                role={user.role}
+                shopName={SHOP_NAME}
+                collapsed={false}
+                badges={badges}
+                onNavigate={() => setMobileNavOpen(false)}
+                className="w-64 bg-surface"
+              />
+            </D.Content>
+          </D.Portal>
+        </D.Root>
+      )}
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <ServerStatusBanner />
+        <TopBar
+          user={user}
+          onOpenPalette={() => setPaletteOpen(true)}
+          onOpenMenu={isMobile ? () => setMobileNavOpen(true) : undefined}
+          onSignOut={() => {}}
+        />
+        <main
+          id="main"
+          tabIndex={-1}
+          className="min-h-0 flex-1 scrollbar-thin overflow-y-auto focus:outline-none"
+        >
+          <Suspense fallback={<PageSkeleton />}>
+            <Outlet />
+          </Suspense>
+        </main>
+      </div>
+
+      {paletteLoaded && (
+        <Suspense fallback={null}>
+          <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} role={user.role} />
+        </Suspense>
+      )}
+    </div>
+  );
+}

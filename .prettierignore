@@ -1,0 +1,7 @@
+node_modules
+dist
+coverage
+package-lock.json
+client/test-results
+client/playwright-report
+server/uploads
