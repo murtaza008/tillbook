@@ -24,6 +24,8 @@ export function createApp() {
     }),
   );
   app.use(compression());
+  // Import previews carry up to 2,000 parsed rows; everything else stays small.
+  app.use('/api/v1/import', express.json({ limit: '5mb' }));
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
   app.use(

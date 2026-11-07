@@ -23,7 +23,7 @@ test('admin manages a product end to end', async ({ page }) => {
   await form.getByRole('textbox', { name: 'SKU' }).fill('cbl-usbc-1m');
   await form.getByRole('textbox', { name: 'Barcode' }).fill('8901000000011');
   await form.getByRole('combobox', { name: 'Category' }).click();
-  await page.getByRole('option', { name: 'Cables' }).click();
+  await page.getByRole('option', { name: 'Cables', exact: true }).click();
   await form.getByRole('textbox', { name: 'Selling price' }).fill('8.99');
   await form.getByRole('textbox', { name: 'Buying price' }).fill('3.5');
   await expect(form.getByText(/Margin\s+61\.1%/)).toBeVisible();

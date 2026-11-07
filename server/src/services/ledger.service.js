@@ -1,5 +1,5 @@
 import { findMismatches, ledgerTotals } from '@tillbook/shared/ledger';
-import { insufficientStock, notFound } from '#src/lib/errors.js';
+import { conflict, insufficientStock, notFound } from '#src/lib/errors.js';
 import { Product } from '#src/models/Product.js';
 import { StockMovement } from '#src/models/StockMovement.js';
 
@@ -66,6 +66,53 @@ export async function applyMovements(entries, { session }) {
     created.push(movement);
   }
   return created;
+}
+
+/**
+ * Batch variant for imports: many products in a few round trips. Each change says what
+ * the stock was (`from`, read inside the same transaction) and what it becomes (`to`).
+ * The update only matches if stock is still `from`, so a sale that slipped in between makes
+ * the whole import roll back instead of writing a wrong balance.
+ *
+ * change: { product, from, to, type, refType, refId, refLabel, unitCost?, note?, user }
+ */
+export async function applyBulkStockChanges(changes, { session }) {
+  if (!session) throw new Error('applyBulkStockChanges must run inside a transaction');
+  const moving = changes.filter((c) => c.to !== c.from);
+  if (moving.length === 0) return [];
+  if (moving.some((c) => !Number.isInteger(c.to) || c.to < 0)) {
+    throw new Error('Stock can’t be set below zero.');
+  }
+
+  const result = await Product.bulkWrite(
+    moving.map((c) => ({
+      updateOne: {
+        filter: { _id: c.product, stock: c.from, deletedAt: null },
+        update: { $set: { stock: c.to } },
+      },
+    })),
+    { session, ordered: true },
+  );
+  if (result.matchedCount !== moving.length) {
+    throw conflict('Stock changed while the import was running. Nothing was saved; try again.');
+  }
+
+  return StockMovement.insertMany(
+    moving.map((c) => ({
+      product: c.product,
+      type: c.type,
+      quantity: c.to - c.from,
+      balanceAfter: c.to,
+      refType: c.refType ?? null,
+      refId: c.refId ?? null,
+      refLabel: c.refLabel ?? '',
+      unitCost: c.unitCost ?? null,
+      note: c.note ?? '',
+      user: c.user?.id ?? null,
+      userName: c.user?.name ?? '',
+    })),
+    { session },
+  );
 }
 
 /**

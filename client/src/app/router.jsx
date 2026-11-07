@@ -17,6 +17,11 @@ const appRoutes = [
   { path: 'sales', lazy: page(() => import('@/pages/Sales')) },
   { path: 'returns', lazy: page(() => import('@/pages/Returns')) },
   { path: 'products', lazy: page(() => import('@/pages/Products')) },
+  {
+    path: 'products/import',
+    loader: requireAdmin,
+    lazy: page(() => import('@/pages/ImportProducts')),
+  },
   { path: 'customers', lazy: page(() => import('@/pages/Customers')) },
 
   { path: 'dashboard', loader: requireAdmin, lazy: page(() => import('@/pages/Dashboard')) },

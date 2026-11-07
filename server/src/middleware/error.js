@@ -45,6 +45,17 @@ function toResponse(err) {
   if (err instanceof mongoose.Error.CastError) {
     return { status: 404, code: ERROR_CODES.NOT_FOUND, message: 'Not found.' };
   }
+  if (err?.name === 'MulterError') {
+    return {
+      status: 400,
+      code: ERROR_CODES.VALIDATION_ERROR,
+      message:
+        err.code === 'LIMIT_FILE_SIZE'
+          ? 'The file is larger than 2 MB. Split it into smaller files.'
+          : 'The upload could not be read. Try again with one file.',
+      fields: { file: err.code === 'LIMIT_FILE_SIZE' ? 'Too large' : 'Invalid upload' },
+    };
+  }
   if (err?.type === 'entity.parse.failed') {
     return {
       status: 400,

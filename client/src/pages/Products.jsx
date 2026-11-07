@@ -10,8 +10,9 @@ import {
   Plus,
   SlidersHorizontal,
   Trash2,
+  Upload,
 } from 'lucide-react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { Page } from '@/components/layout/Page';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -253,6 +254,11 @@ export default function ProductsPage() {
             <>
               <Button onClick={() => setCategoriesOpen(true)}>
                 <FolderTree strokeWidth={1.75} /> Categories
+              </Button>
+              <Button asChild>
+                <Link to="/products/import">
+                  <Upload strokeWidth={1.75} /> Import
+                </Link>
               </Button>
               <Button variant="primary" onClick={() => setEditing('new')}>
                 <Plus strokeWidth={1.75} /> Add product
