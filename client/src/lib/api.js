@@ -29,7 +29,7 @@ function buildUrl(path, query) {
   return url;
 }
 
-async function send(method, path, { body, query, signal, headers } = {}) {
+async function send(method, path, { body, query, signal, headers, blob = false } = {}) {
   const isForm = body instanceof FormData;
   let response;
   try {
@@ -56,6 +56,7 @@ async function send(method, path, { body, query, signal, headers } = {}) {
   if (response.status === 204) return null;
 
   const type = response.headers.get('content-type') ?? '';
+  if (blob && response.ok) return { blob: await response.blob(), headers: response.headers };
   const payload = type.includes('application/json') ? await response.json() : null;
 
   if (!response.ok) {
@@ -123,5 +124,7 @@ export const api = {
   put: (path, body, options) => request('PUT', path, { ...options, body }),
   patch: (path, body, options) => request('PATCH', path, { ...options, body }),
   delete: (path, options) => request('DELETE', path, options),
+  /** GET a file: { blob, headers }. Errors still arrive as ApiError. */
+  blob: (path, options) => request('GET', path, { ...options, blob: true }),
   url: (path, query) => buildUrl(path, query).toString(),
 };

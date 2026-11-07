@@ -1,12 +1,14 @@
-import { useEffect, useEffectEvent } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CircleCheck, Plus } from 'lucide-react';
+import { CircleCheck, FileDown, Plus, Printer } from 'lucide-react';
 import { PAYMENT_METHOD_LABELS } from '@tillbook/shared/constants';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { Kbd } from '@/components/ui/Kbd';
 import { Skeleton, SkeletonText } from '@/components/ui/Skeleton';
-import { useHotkey } from '@/hooks/useHotkey';
+import { toast } from '@/components/ui/Toast';
+import { downloadInvoice, printReceipt } from '@/features/receipts/actions';
+import { modKeyLabel, useHotkey } from '@/hooks/useHotkey';
 import { useMoney } from '@/hooks/useMoney';
 import { formatDateTime } from '@/lib/format';
 import { saleQuery } from './api';
@@ -80,6 +82,38 @@ export function SaleComplete({ saleId, onNewSale }) {
     { allowInInputs: true },
   );
 
+  const [printing, setPrinting] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+
+  const print = async () => {
+    if (!sale.data || printing) return;
+    setPrinting(true);
+    try {
+      await printReceipt(sale.data.id);
+    } catch (error) {
+      toast.error(error.message, { id: 'receipt' });
+    } finally {
+      setPrinting(false);
+    }
+  };
+  const download = async () => {
+    if (!sale.data || downloading) return;
+    setDownloading(true);
+    try {
+      await downloadInvoice(sale.data);
+    } catch (error) {
+      toast.error(error.message, { id: 'invoice' });
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  // Ctrl+P prints the receipt, not this screen.
+  useHotkey('mod+p', (event) => {
+    event.preventDefault();
+    print();
+  });
+
   const onKey = useEffectEvent((event) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.key.length !== 1 || event.key === ' ') return;
@@ -127,6 +161,24 @@ export function SaleComplete({ saleId, onNewSale }) {
             <Receipt sale={sale.data} />
           </>
         )}
+
+        <div className="grid grid-cols-2 gap-2">
+          <Button
+            size="lg"
+            onClick={print}
+            loading={printing}
+            disabled={!sale.data}
+            className="[&>span:first-child]:w-full [&>span:first-child]:justify-center"
+          >
+            <Printer strokeWidth={1.75} />
+            Print receipt
+            <Kbd className="ml-1 hidden md:inline-flex">{modKeyLabel}+P</Kbd>
+          </Button>
+          <Button size="lg" onClick={download} loading={downloading} disabled={!sale.data}>
+            <FileDown strokeWidth={1.75} />
+            Invoice PDF
+          </Button>
+        </div>
 
         <Button
           variant="primary"

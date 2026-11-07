@@ -80,6 +80,12 @@ export const router = createBrowserRouter([
         lazy: page(() => import('@/pages/Login')),
       },
       {
+        // Print-only pages: no app shell, just the document.
+        path: '/print/receipt/:id',
+        loader: requireUser,
+        lazy: page(() => import('@/pages/print/Receipt')),
+      },
+      {
         loader: requireUser,
         lazy: async () => {
           const { AppShell } = await import('@/components/layout/AppShell');
