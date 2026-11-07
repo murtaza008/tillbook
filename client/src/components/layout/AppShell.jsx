@@ -3,6 +3,7 @@ import { Dialog as D } from 'radix-ui';
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { ChangePasswordDialog } from '@/features/auth/ChangePasswordDialog';
+import { settingsQuery } from '@/features/settings/api';
 import { stockSummaryQuery } from '@/features/stock/api';
 import { useLogout } from '@/features/auth/api';
 import { useHotkey } from '@/hooks/useHotkey';
@@ -20,9 +21,6 @@ import { TopBar } from './TopBar';
 // Ctrl+K opens instantly and no typed characters are lost.
 const loadPalette = () => import('./CommandPalette');
 const CommandPalette = lazy(() => loadPalette().then((m) => ({ default: m.CommandPalette })));
-
-// Replaced by the shop name from Settings in phase 10.
-const SHOP_NAME = 'Northside Electronics';
 
 export function AppShell() {
   const user = useCurrentUser();
@@ -42,6 +40,8 @@ export function AppShell() {
   const [passwordOpen, setPasswordOpen] = useState(false);
   // Low-stock count for the sidebar badge (admins only; the endpoint is admin-only).
   const stockSummary = useQuery({ ...stockSummaryQuery, enabled: user?.role === 'admin' });
+  const settings = useQuery(settingsQuery);
+  const shopName = settings.data?.shopName ?? '';
   const logout = useLogout();
   const location = useLocation();
 
@@ -82,7 +82,7 @@ export function AppShell() {
       {!isMobile && (
         <Sidebar
           role={user.role}
-          shopName={SHOP_NAME}
+          shopName={shopName}
           collapsed={collapsed}
           onToggle={() => setSidebarPref(!collapsed)}
           badges={badges}
@@ -100,7 +100,7 @@ export function AppShell() {
               <D.Title className="sr-only">Navigation</D.Title>
               <Sidebar
                 role={user.role}
-                shopName={SHOP_NAME}
+                shopName={shopName}
                 collapsed={false}
                 badges={badges}
                 onNavigate={() => setMobileNavOpen(false)}

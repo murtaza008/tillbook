@@ -87,6 +87,7 @@ function createSocket() {
     refresh(['dashboard'], ['sales'], ['returns'], ['customers'], ['reports']);
   });
   socket.on(SOCKET_EVENTS.STOCK_UPDATED, applyStock);
+  socket.on(SOCKET_EVENTS.SETTINGS_UPDATED, () => refresh(['settings']));
   return socket;
 }
 

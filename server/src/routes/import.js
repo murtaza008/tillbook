@@ -6,19 +6,21 @@ import { spreadsheetUpload } from '#src/middleware/upload.js';
 import { validate } from '#src/middleware/validate.js';
 import { auditContext } from '#src/services/activity.service.js';
 import * as importer from '#src/services/import.service.js';
+import { getSettings } from '#src/services/settings.service.js';
 
 export const importRouter = Router();
 
 importRouter.use(requireAuth, requireRole('admin'));
 
-importRouter.get('/template', (_req, res) => {
+importRouter.get('/template', async (_req, res) => {
+  const { defaultReorderLevel } = await getSettings();
   res
     .set({
       'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       'Content-Disposition': 'attachment; filename="tillbook-import-template.xlsx"',
       'Cache-Control': 'no-store',
     })
-    .send(importer.buildTemplate());
+    .send(importer.buildTemplate({ defaultReorderLevel }));
 });
 
 // Step 1: read the file and suggest a column mapping. Nothing is saved.

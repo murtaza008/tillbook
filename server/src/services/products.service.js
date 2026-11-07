@@ -7,6 +7,7 @@ import { PriceChange } from '#src/models/PriceChange.js';
 import { Product } from '#src/models/Product.js';
 import { serializePriceChange, serializeProduct } from '#src/serializers/product.js';
 import { diffChanges, logActivity } from './activity.service.js';
+import { getSettings } from './settings.service.js';
 
 // Fields an admin can edit. Stock is not here: it only changes through the stock ledger.
 const EDITABLE = [
@@ -97,8 +98,10 @@ async function assertCategory(id) {
 export async function createProduct(input, audit) {
   await Promise.all([assertUnique(input), assertCategory(input.category)]);
 
+  // No reorder level given → the shop default from Settings.
+  const reorderLevel = input.reorderLevel ?? (await getSettings()).defaultReorderLevel;
   const product = await withTransaction(async (session) => {
-    const [created] = await Product.create([{ ...input, stock: 0 }], { session });
+    const [created] = await Product.create([{ ...input, reorderLevel, stock: 0 }], { session });
     await PriceChange.create(
       [
         {

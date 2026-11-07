@@ -5,3 +5,4 @@ export * from './stock.js';
 export * from './customer.js';
 export * from './sale.js';
 export * from './return.js';
+export * from './settings.js';

@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { activityRouter } from './activity.js';
 import { authRouter } from './auth.js';
 import { categoriesRouter } from './categories.js';
 import { customersRouter } from './customers.js';
@@ -28,3 +29,4 @@ apiRouter.use('/settings', settingsRouter);
 apiRouter.use('/returns', returnsRouter);
 apiRouter.use('/reports', reportsRouter);
 apiRouter.use('/dashboard', dashboardRouter);
+apiRouter.use('/activity', activityRouter);

@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { LayoutGrid, List, ScanBarcode, ShoppingCart } from 'lucide-react';
 import { computeSale } from '@tillbook/shared/sale';
 import { Alert } from '@/components/ui/Alert';
@@ -101,6 +101,7 @@ function limitMessage(product, inCart) {
 
 export function Register({ user, onSaleComplete }) {
   const { format } = useMoney();
+  const queryClient = useQueryClient();
   const catalog = useQuery(posCatalogQuery);
   const settings = useQuery(settingsQuery);
   const taxRate = settings.data?.taxRate ?? 0;
@@ -269,17 +270,35 @@ export function Register({ user, onSaleComplete }) {
     }
     if (event.key !== 'Enter') return;
     event.preventDefault();
-    const value = event.currentTarget.value.trim();
+    const input = event.currentTarget;
+    const value = input.value.trim();
     if (!value) return;
 
+    // Scanned before the catalogue arrived (right after signing in): wait for it, then
+    // look the code up, instead of saying the product doesn't exist.
+    if (!catalog.data) {
+      queryClient
+        .ensureQueryData(posCatalogQuery)
+        .then((data) => resolveEntry(input, value, findByCode(data.products, value)))
+        .catch(() => toast.error('Products couldn’t be loaded. Check the connection.'));
+      return;
+    }
     const exact = findByCode(products, value);
-    const pick = exact ?? (BARCODE_LIKE.test(value) ? null : results.items[activeIndex]);
+    resolveEntry(
+      input,
+      value,
+      exact ?? (BARCODE_LIKE.test(value) ? null : results.items[activeIndex]),
+    );
+  };
+
+  /** Add the product the cashier meant, or say clearly that nothing matched. */
+  const resolveEntry = (input, value, pick) => {
     if (pick) {
       if (add(pick)) {
         setQuery('');
         setActive(0);
       } else {
-        event.currentTarget.select();
+        input.select();
       }
       return;
     }
@@ -291,7 +310,7 @@ export function Register({ user, onSaleComplete }) {
     );
     playErrorTone();
     // The next scan replaces the text instead of adding to it.
-    event.currentTarget.select();
+    input.select();
   };
 
   const onKey = useEffectEvent((event) => {

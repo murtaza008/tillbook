@@ -17,9 +17,9 @@ import { PriceChange } from '#src/models/PriceChange.js';
 import { Product } from '#src/models/Product.js';
 import { logActivity } from './activity.service.js';
 import { applyBulkStockChanges } from './ledger.service.js';
+import { getSettings } from './settings.service.js';
 
 const DEFAULT_CATEGORY = 'Uncategorized';
-const DEFAULT_REORDER_LEVEL = 5; // From Settings in phase 10.
 
 // ---------------------------------------------------------------- parsing
 
@@ -71,7 +71,7 @@ export function parseWorkbook(buffer, fileName = '') {
 }
 
 /** Blank template with the expected headers and a sheet that explains each column. */
-export function buildTemplate() {
+export function buildTemplate({ defaultReorderLevel = 5 } = {}) {
   const headers = [
     'Name',
     'SKU',
@@ -114,7 +114,7 @@ export function buildTemplate() {
     [
       'Reorder level',
       'No',
-      `Flag as low stock at or below this. Default ${DEFAULT_REORDER_LEVEL}.`,
+      `Flag as low stock at or below this. Default ${defaultReorderLevel}.`,
       '10',
     ],
     [],
@@ -362,6 +362,7 @@ export async function previewImport(input) {
  */
 export async function commitImport(input, audit) {
   const actor = { id: audit.actor.id, name: audit.actor.name };
+  const { defaultReorderLevel } = await getSettings();
 
   const outcome = await withTransaction(async (session) => {
     const { items, categoryMap, newCategories, summary } = await analyze(input, { session });
@@ -410,7 +411,7 @@ export async function commitImport(input, audit) {
         brand: v.brand,
         buyingPrice: v.buyingPrice,
         sellingPrice: v.sellingPrice,
-        reorderLevel: v.reorderLevel ?? DEFAULT_REORDER_LEVEL,
+        reorderLevel: v.reorderLevel ?? defaultReorderLevel,
         stock: 0,
       })),
       { session },

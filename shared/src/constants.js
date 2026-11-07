@@ -46,6 +46,7 @@ export const SOCKET_EVENTS = Object.freeze({
   STOCK_UPDATED: 'stock:updated',
   SALE_CREATED: 'sale:created',
   RETURN_CREATED: 'return:created',
+  SETTINGS_UPDATED: 'settings:updated',
 });
 
 export const ERROR_CODES = Object.freeze({
@@ -74,4 +75,46 @@ export const SALE_STATUS_LABELS = Object.freeze({
   completed: 'Completed',
   partially_returned: 'Partly returned',
   returned: 'Returned',
+});
+
+/** Currencies the shop can pick. Amounts are stored in minor units of the chosen currency. */
+export const CURRENCIES = Object.freeze([
+  { code: 'USD', label: 'US dollar' },
+  { code: 'EUR', label: 'Euro' },
+  { code: 'GBP', label: 'British pound' },
+  { code: 'CAD', label: 'Canadian dollar' },
+  { code: 'AUD', label: 'Australian dollar' },
+  { code: 'AED', label: 'UAE dirham' },
+  { code: 'SAR', label: 'Saudi riyal' },
+  { code: 'PKR', label: 'Pakistani rupee' },
+  { code: 'INR', label: 'Indian rupee' },
+  { code: 'BDT', label: 'Bangladeshi taka' },
+  { code: 'NGN', label: 'Nigerian naira' },
+  { code: 'KES', label: 'Kenyan shilling' },
+  { code: 'ZAR', label: 'South African rand' },
+  { code: 'SGD', label: 'Singapore dollar' },
+  { code: 'MYR', label: 'Malaysian ringgit' },
+  { code: 'JPY', label: 'Japanese yen' },
+]);
+export const CURRENCY_CODES = CURRENCIES.map((c) => c.code);
+
+/** What each activity entity is called in the log. */
+export const ACTIVITY_ENTITIES = Object.freeze({
+  product: 'Product',
+  category: 'Category',
+  stock_in: 'Stock receipt',
+  stock_adjustment: 'Stock adjustment',
+  import: 'Import',
+  sale: 'Sale',
+  return: 'Return',
+  customer: 'Customer',
+  user: 'User',
+  settings: 'Settings',
+});
+
+export const ACTIVITY_ACTION_LABELS = Object.freeze({
+  create: 'Created',
+  update: 'Updated',
+  delete: 'Deleted',
+  restore: 'Restored',
 });

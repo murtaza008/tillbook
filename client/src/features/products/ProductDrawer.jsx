@@ -256,6 +256,11 @@ export function ProductDrawer({
           product &&
           !product.deletedAt && (
             <>
+              <Button size="sm" variant="ghost" asChild>
+                <Link to={`/activity?entityId=${product.id}`}>
+                  <History strokeWidth={1.75} /> History
+                </Link>
+              </Button>
               <Button size="sm" variant="ghost" onClick={() => onAdjust(product)}>
                 <SlidersHorizontal strokeWidth={1.75} /> Adjust
               </Button>

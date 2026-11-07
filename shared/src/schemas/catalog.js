@@ -61,6 +61,8 @@ const productFields = {
 
 export const productSchema = z.object({
   ...productFields,
+  // Left out → the shop's default reorder level from Settings.
+  reorderLevel: productFields.reorderLevel.optional(),
   brand: productFields.brand.default(''),
   active: productFields.active.default(true),
   imageUrl: productFields.imageUrl.default(''),

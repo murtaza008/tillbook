@@ -15,12 +15,11 @@ import { Input } from '@/components/ui/Input';
 import { MoneyInput } from '@/components/ui/MoneyInput';
 import { Select } from '@/components/ui/Select';
 import { toast } from '@/components/ui/Toast';
+import { settingsQuery } from '@/features/settings/api';
 import { useMoney } from '@/hooks/useMoney';
 import { formatPercent } from '@/lib/format';
 import { applyServerErrors } from '@/lib/forms';
 import { brandsQuery, categoriesQuery, useSaveProduct } from './api';
-
-const DEFAULT_REORDER_LEVEL = 5; // From Settings in phase 10.
 
 /** Form keeps text as typed; on submit it becomes the API payload and is checked by the shared schema. */
 function formSchema(digits) {
@@ -45,7 +44,7 @@ function formSchema(digits) {
     .pipe(productSchema);
 }
 
-function defaults(product, digits) {
+function defaults(product, digits, defaultReorderLevel) {
   if (!product) {
     return {
       name: '',
@@ -55,7 +54,7 @@ function defaults(product, digits) {
       brand: '',
       buyingPrice: '',
       sellingPrice: '',
-      reorderLevel: String(DEFAULT_REORDER_LEVEL),
+      reorderLevel: String(defaultReorderLevel),
       active: true,
     };
   }
@@ -100,11 +99,12 @@ function ProductForm({ product, setDirty, onDone, onManageCategories }) {
   const save = useSaveProduct();
   const categories = useQuery(categoriesQuery);
   const brands = useQuery(brandsQuery);
+  const settings = useQuery(settingsQuery);
   const editing = Boolean(product);
 
   const form = useForm({
     resolver: zodResolver(formSchema(digits)),
-    defaultValues: defaults(product, digits),
+    defaultValues: defaults(product, digits, settings.data?.defaultReorderLevel ?? 5),
   });
   const { errors, isDirty } = form.formState;
   useEffect(() => {
