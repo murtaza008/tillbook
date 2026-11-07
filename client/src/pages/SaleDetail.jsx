@@ -297,7 +297,22 @@ export default function SaleDetailPage() {
                 <Line label="Change" value={format(data.change)} muted />
               )}
               <Line label="Cashier" value={data.cashier.name} muted />
-              <Line label="Customer" value={data.customer?.name ?? 'Walk-in'} muted />
+              <Line
+                label="Customer"
+                value={
+                  data.customer ? (
+                    <Link
+                      to={`/customers/${data.customer.id}`}
+                      className="text-accent hover:underline"
+                    >
+                      {data.customer.name}
+                    </Link>
+                  ) : (
+                    'Walk-in'
+                  )
+                }
+                muted
+              />
               {isAdmin && (
                 <>
                   <Line

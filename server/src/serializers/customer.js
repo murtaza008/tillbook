@@ -1,6 +1,7 @@
 const id = (value) => (value ? String(value._id ?? value) : null);
 
-export function serializeCustomer(customer) {
+/** Customer with optional purchase stats ({ visits, totalSpent, lastPurchaseAt }). */
+export function serializeCustomer(customer, stats) {
   if (!customer) return null;
   return {
     id: id(customer),
@@ -11,5 +12,6 @@ export function serializeCustomer(customer) {
     deletedAt: customer.deletedAt ?? null,
     createdAt: customer.createdAt ?? null,
     updatedAt: customer.updatedAt ?? null,
+    ...(stats ?? {}),
   };
 }

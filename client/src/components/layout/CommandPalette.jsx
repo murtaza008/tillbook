@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Command } from 'cmdk';
-import { CornerDownLeft, Package, ReceiptText, Search } from 'lucide-react';
+import { CornerDownLeft, Package, ReceiptText, Search, UserRound } from 'lucide-react';
 import { Dialog as D } from 'radix-ui';
 import { useNavigate } from 'react-router';
 import { navForRole } from '@/app/navigation';
@@ -31,8 +31,8 @@ function Item({ icon: Icon, children, hint, onSelect, value, keywords }) {
 }
 
 /**
- * Ctrl+K palette: pages, products by name/SKU/barcode, and invoices by number or customer.
- * Customers are added with their module.
+ * Ctrl+K palette: pages, products by name/SKU/barcode, invoices by number, and customers by
+ * name, phone or email.
  */
 export function CommandPalette({ open, onOpenChange, role }) {
   const navigate = useNavigate();
@@ -64,6 +64,17 @@ export function CommandPalette({ open, onOpenChange, role }) {
   });
   const invoiceResults = term.length >= 2 ? (invoices.data ?? []) : [];
 
+  // Name, email or phone (digits match whatever the formatting).
+  const customers = useQuery({
+    queryKey: ['customers', 'palette', term],
+    queryFn: ({ signal }) =>
+      api.get('/customers', { query: { q: term, limit: 5 }, signal }).then((r) => r.data),
+    enabled: open && term.length >= 2,
+    staleTime: 30_000,
+    placeholderData: keepPreviousData,
+  });
+  const customerResults = term.length >= 2 ? (customers.data ?? []) : [];
+
   const go = (to) => {
     onOpenChange(false);
     navigate(to);
@@ -89,7 +100,7 @@ export function CommandPalette({ open, onOpenChange, role }) {
                 autoFocus
                 value={search}
                 onValueChange={setSearch}
-                placeholder="Search pages, products, barcodes or invoices…"
+                placeholder="Search pages, products, invoices or customers…"
                 className="h-12 flex-1 bg-transparent text-md outline-none placeholder:text-fg-faint focus-visible:outline-none"
               />
               <Kbd>Esc</Kbd>
@@ -101,10 +112,26 @@ export function CommandPalette({ open, onOpenChange, role }) {
               )}
             >
               <Command.Empty className="px-3 py-8 text-center text-fg-muted">
-                {products.isFetching || invoices.isFetching
+                {products.isFetching || invoices.isFetching || customers.isFetching
                   ? 'Searching…'
                   : 'No matches. Try a page name, product name, SKU or barcode.'}
               </Command.Empty>
+              {customerResults.length > 0 && (
+                <Command.Group heading="Customers">
+                  {customerResults.map((customer) => (
+                    <Item
+                      key={customer.id}
+                      value={`customer ${customer.id}`}
+                      keywords={[term, customer.name, customer.phone, customer.email]}
+                      icon={UserRound}
+                      hint={customer.phone || customer.email}
+                      onSelect={() => go(`/customers/${customer.id}`)}
+                    >
+                      {customer.name}
+                    </Item>
+                  ))}
+                </Command.Group>
+              )}
               {invoiceResults.length > 0 && (
                 <Command.Group heading="Invoices">
                   {invoiceResults.map((sale) => (
