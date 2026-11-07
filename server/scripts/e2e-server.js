@@ -28,3 +28,13 @@ for (const signal of ['SIGINT', 'SIGTERM']) {
 
 // env.js reads process.env on import, so load the app only now.
 await import('../src/index.js');
+
+// E2E_SEED=1 starts with the demo shop loaded (used to take the landing page screenshots).
+if (process.env.E2E_SEED === '1') {
+  const { default: mongoose } = await import('mongoose');
+  const { resetDemo } = await import('../src/services/demo.service.js');
+  if (mongoose.connection.readyState !== 1) await mongoose.connection.asPromise();
+  for (const name of mongoose.modelNames()) await mongoose.model(name).createIndexes();
+  const result = await resetDemo();
+  console.log(`Demo data loaded: ${result.sales} sales`);
+}

@@ -1,0 +1,48 @@
+name: Reset demo data
+
+# Puts the public demo back to a fresh shop every day, with history that ends today.
+# Needs two repository secrets:
+#   DEMO_API_URL    the API's public URL, e.g. https://tillbook-api.onrender.com
+#   DEMO_RESET_KEY  the same value as DEMO_RESET_KEY on the server
+on:
+  schedule:
+    - cron: '0 10 * * *' # 10:00 UTC, early morning in the US, quiet for the demo
+  workflow_dispatch:
+
+concurrency:
+  group: demo-reset
+  cancel-in-progress: false
+
+jobs:
+  reset:
+    name: Reset
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check the secrets are set
+        env:
+          DEMO_API_URL: ${{ secrets.DEMO_API_URL }}
+          DEMO_RESET_KEY: ${{ secrets.DEMO_RESET_KEY }}
+        run: |
+          if [ -z "$DEMO_API_URL" ] || [ -z "$DEMO_RESET_KEY" ]; then
+            echo "::error::Set the DEMO_API_URL and DEMO_RESET_KEY repository secrets."
+            exit 1
+          fi
+
+      # Free hosts sleep: the first request can take up to a minute while the API wakes.
+      - name: Wake the API
+        env:
+          DEMO_API_URL: ${{ secrets.DEMO_API_URL }}
+        run: |
+          curl --silent --show-error --fail --retry 6 --retry-delay 15 --retry-all-errors \
+            --max-time 90 "$DEMO_API_URL/api/v1/health" > /dev/null
+
+      - name: Reset the demo
+        env:
+          DEMO_API_URL: ${{ secrets.DEMO_API_URL }}
+          DEMO_RESET_KEY: ${{ secrets.DEMO_RESET_KEY }}
+        run: |
+          curl --silent --show-error --fail-with-body --retry 3 --retry-delay 20 \
+            --max-time 120 -X POST \
+            -H "X-Demo-Reset-Key: $DEMO_RESET_KEY" \
+            "$DEMO_API_URL/api/v1/demo/reset"

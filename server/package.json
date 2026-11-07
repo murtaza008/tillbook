@@ -14,7 +14,9 @@
     "reconcile": "node --env-file-if-exists=.env scripts/reconcile-stock.js",
     "test": "vitest run",
     "test:watch": "vitest",
-    "invoice:sample": "node scripts/sample-invoice.js"
+    "invoice:sample": "node scripts/sample-invoice.js",
+    "seed": "node scripts/seed.js",
+    "seed:build": "node scripts/build-seed.js"
   },
   "config": {
     "mongodbMemoryServer": {

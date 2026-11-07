@@ -62,12 +62,9 @@ export const router = createBrowserRouter([
     ErrorBoundary: RouteError,
     children: [
       {
-        // The public landing page replaces this redirect in phase 11.
+        // Public product page; signed-in visitors get an "Open Tillbook" button.
         path: '/',
-        loader: async () => {
-          const user = await getSession();
-          throw redirect(user ? homePathForRole(user.role) : '/login');
-        },
+        lazy: page(() => import('@/pages/Landing')),
       },
       {
         path: '/login',

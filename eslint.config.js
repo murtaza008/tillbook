@@ -63,7 +63,7 @@ export default defineConfig([
     rules: { 'no-console': 'off' },
   },
   {
-    files: ['client/e2e/**/*.js'],
+    files: ['client/e2e/**/*.js', 'client/scripts/**/*.js'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
 ]);

@@ -50,6 +50,11 @@ const schema = z.object({
   // Public demo: enables "Try as Admin/Staff" and creates the demo accounts on start.
   DEMO_MODE: bool(false),
   DEMO_PASSWORD: z.string().min(8).default('tillbook-demo'),
+  // Secret for POST /api/v1/demo/reset (the daily GitHub Action sends it). Unset: no reset.
+  DEMO_RESET_KEY: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z.string().min(24, 'Use at least 24 characters').optional(),
+  ),
 });
 
 const parsed = schema.safeParse(process.env);
