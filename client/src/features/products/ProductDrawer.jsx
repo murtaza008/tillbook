@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router';
 import {
   ArrowLeftRight,
   ArrowRight,
@@ -190,7 +191,12 @@ function ProductSales({ productId, isAdmin }) {
           className="grid grid-cols-[1fr_auto] items-center gap-3 border-b border-border py-2.5 last:border-b-0"
         >
           <div className="flex min-w-0 flex-col">
-            <span className="font-mono text-sm font-medium">{s.invoiceNo}</span>
+            <Link
+              to={`/sales/${s.saleId}`}
+              className="w-fit font-mono text-sm font-medium text-accent hover:underline"
+            >
+              {s.invoiceNo}
+            </Link>
             <span className="text-xs text-fg-muted">
               {formatDateTime(s.createdAt)} · {s.cashierName}
             </span>

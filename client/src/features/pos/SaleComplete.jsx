@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CircleCheck, FileDown, Plus, Printer } from 'lucide-react';
 import { PAYMENT_METHOD_LABELS } from '@tillbook/shared/constants';
@@ -6,8 +6,8 @@ import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { Kbd } from '@/components/ui/Kbd';
 import { Skeleton, SkeletonText } from '@/components/ui/Skeleton';
-import { toast } from '@/components/ui/Toast';
 import { downloadInvoice, printReceipt } from '@/features/receipts/actions';
+import { useAsyncAction } from '@/hooks/useAsyncAction';
 import { modKeyLabel, useHotkey } from '@/hooks/useHotkey';
 import { useMoney } from '@/hooks/useMoney';
 import { formatDateTime } from '@/lib/format';
@@ -82,31 +82,10 @@ export function SaleComplete({ saleId, onNewSale }) {
     { allowInInputs: true },
   );
 
-  const [printing, setPrinting] = useState(false);
-  const [downloading, setDownloading] = useState(false);
-
-  const print = async () => {
-    if (!sale.data || printing) return;
-    setPrinting(true);
-    try {
-      await printReceipt(sale.data.id);
-    } catch (error) {
-      toast.error(error.message, { id: 'receipt' });
-    } finally {
-      setPrinting(false);
-    }
-  };
-  const download = async () => {
-    if (!sale.data || downloading) return;
-    setDownloading(true);
-    try {
-      await downloadInvoice(sale.data);
-    } catch (error) {
-      toast.error(error.message, { id: 'invoice' });
-    } finally {
-      setDownloading(false);
-    }
-  };
+  const [runPrint, printing] = useAsyncAction(printReceipt, { toastId: 'receipt' });
+  const [runDownload, downloading] = useAsyncAction(downloadInvoice, { toastId: 'invoice' });
+  const print = () => sale.data && runPrint(sale.data.id);
+  const download = () => sale.data && runDownload(sale.data);
 
   // Ctrl+P prints the receipt, not this screen.
   useHotkey('mod+p', (event) => {

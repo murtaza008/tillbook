@@ -14,7 +14,7 @@
  *   taxShare     the line's part of the tax
  *   paid         net + taxShare (what a full return of the line refunds)
  */
-import { allocate, percentOf } from './money.js';
+import { allocate, percentOf, roundHalfAway } from './money.js';
 
 export const DISCOUNT_TYPES = Object.freeze({ AMOUNT: 'amount', PERCENT: 'percent' });
 
@@ -84,6 +84,53 @@ export function saleCost(lines) {
 /** Profit = revenue before tax − cost. Tax is collected for someone else, so it's excluded. */
 export function saleProfit({ total, taxTotal = 0, costTotal }) {
   return total - taxTotal - costTotal;
+}
+
+/** Units of a sale line that can still be returned. */
+export const returnableQuantity = (line) => line.quantity - (line.returnedQuantity ?? 0);
+
+/** What a line paid, tax included: the most a full return of it can refund. */
+export const linePaid = (line) => line.netTotal + (line.taxShare ?? 0);
+
+// The part of `amount` that belongs to the first `units` of `of` units.
+const cumulativeShare = (amount, units, of) => roundHalfAway((amount * units) / of);
+
+/**
+ * Refund for returning `quantity` more units of a sale line, when `line.returnedQuantity`
+ * are already back. Works cumulatively, so returning every unit, in any number of returns,
+ * refunds exactly what the line paid, never a cent more or less.
+ *   refund: money back to the customer (tax included)
+ *   net:    revenue that is reversed (what profit reports take off)
+ *   tax:    tax given back
+ *   cost:   cost of the goods coming back into stock (from the snapshot)
+ */
+export function lineRefund(line, quantity) {
+  const before = line.returnedQuantity ?? 0;
+  const after = before + quantity;
+  const paid = linePaid(line);
+  const refund =
+    cumulativeShare(paid, after, line.quantity) - cumulativeShare(paid, before, line.quantity);
+  const net =
+    cumulativeShare(line.netTotal, after, line.quantity) -
+    cumulativeShare(line.netTotal, before, line.quantity);
+  return { refund, net, tax: refund - net, cost: (line.unitCost ?? 0) * quantity };
+}
+
+/**
+ * Profit of a sale after its returns: revenue before tax, less what was refunded of it,
+ * less the cost of the goods that stayed with the customer.
+ */
+export function saleProfitAfterReturns(sale) {
+  const revenue = sale.total - (sale.taxTotal ?? 0) - (sale.refundedNet ?? 0);
+  const cost = sale.costTotal - (sale.returnedCost ?? 0);
+  return revenue - cost;
+}
+
+/** completed → partially_returned → returned, from the lines' returned quantities. */
+export function saleStatusFor(lines) {
+  const returned = lines.reduce((sum, l) => sum + (l.returnedQuantity ?? 0), 0);
+  if (returned === 0) return 'completed';
+  return lines.every((l) => returnableQuantity(l) === 0) ? 'returned' : 'partially_returned';
 }
 
 /** Change for a cash payment, or null if the customer hasn't handed over enough. */

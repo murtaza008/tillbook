@@ -9,6 +9,7 @@ export const COST_FIELDS = Object.freeze([
   'cost',
   'costTotal',
   'totalCost',
+  'returnedCost',
   'profit',
   'grossProfit',
   'margin',

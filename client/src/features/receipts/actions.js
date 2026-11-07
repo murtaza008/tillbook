@@ -9,11 +9,11 @@ export const PRINT_MESSAGES = Object.freeze({
 const FRAME_ID = 'tillbook-print-frame';
 
 /**
- * Print the 80mm receipt without leaving the page: the print route loads in a hidden
+ * Print an 80mm print page without leaving the current one: the page loads in a hidden
  * frame, prints itself when its data and fonts are ready, and reports back.
  * Resolves when the print dialog closes; rejects with a readable error.
  */
-export function printReceipt(saleId) {
+function printPage(path) {
   document.getElementById(FRAME_ID)?.remove();
 
   return new Promise((resolve, reject) => {
@@ -59,10 +59,16 @@ export function printReceipt(saleId) {
       reject(new Error('The receipt took too long to load. Check the connection and try again.'));
     }, 20_000);
 
-    frame.src = `/print/receipt/${saleId}?autoprint=1`;
+    frame.src = `${path}?autoprint=1`;
     document.body.append(frame);
   });
 }
+
+/** Print the sale receipt. */
+export const printReceipt = (saleId) => printPage(`/print/receipt/${saleId}`);
+
+/** Print the return receipt. */
+export const printReturnReceipt = (returnId) => printPage(`/print/return/${returnId}`);
 
 /** Save a Blob under `filename` through a temporary link. */
 function saveBlob(blob, filename) {

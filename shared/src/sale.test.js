@@ -3,9 +3,13 @@ import {
   changeDue,
   computeSale,
   discountAmount,
+  lineRefund,
   quickCashAmounts,
+  returnableQuantity,
   saleCost,
   saleProfit,
+  saleProfitAfterReturns,
+  saleStatusFor,
 } from './sale.js';
 import { discountSchema, saleCreateSchema } from './schemas/sale.js';
 
@@ -114,6 +118,51 @@ describe('profit', () => {
     ];
     expect(saleCost(lines)).toBe(2800);
     expect(saleProfit({ total: 6080, taxTotal: 463, costTotal: 2800 })).toBe(2817);
+  });
+});
+
+describe('returns', () => {
+  // 3 units, $10 each, 10% line discount → net 2700; tax 8.25% → 223; paid 2923.
+  const line = (returnedQuantity = 0) => ({
+    quantity: 3,
+    unitCost: 400,
+    netTotal: 2700,
+    taxShare: 223,
+    returnedQuantity,
+  });
+
+  it('refunds exactly what the line paid, however the units come back', () => {
+    const allAtOnce = lineRefund(line(0), 3);
+    expect(allAtOnce).toEqual({ refund: 2923, net: 2700, tax: 223, cost: 1200 });
+
+    const oneByOne = [0, 1, 2].map((done) => lineRefund(line(done), 1));
+    expect(sum(oneByOne.map((r) => r.refund))).toBe(2923);
+    expect(sum(oneByOne.map((r) => r.net))).toBe(2700);
+    expect(oneByOne.map((r) => r.refund)).toEqual([974, 975, 974]);
+
+    const twoThenOne = [lineRefund(line(0), 2), lineRefund(line(2), 1)];
+    expect(sum(twoThenOne.map((r) => r.refund))).toBe(2923);
+  });
+
+  it('reports what is still returnable and the sale status', () => {
+    expect(returnableQuantity(line(1))).toBe(2);
+    expect(saleStatusFor([line(0), { quantity: 1 }])).toBe('completed');
+    expect(saleStatusFor([line(1), { quantity: 1 }])).toBe('partially_returned');
+    expect(saleStatusFor([line(3), { quantity: 1, returnedQuantity: 1 }])).toBe('returned');
+  });
+
+  it('calculates profit after returns from snapshots', () => {
+    // Sale: two lines, total 6080 incl. 463 tax, cost 2800 → profit 2817.
+    const sale = { total: 6080, taxTotal: 463, costTotal: 2800 };
+    expect(saleProfitAfterReturns(sale)).toBe(2817);
+
+    // One unit returned: 1486 of revenue and 350 of cost come back.
+    const afterReturn = { ...sale, refundedNet: 743, returnedCost: 350 };
+    expect(saleProfitAfterReturns(afterReturn)).toBe(2817 - 743 + 350);
+
+    // Everything returned: no revenue, no cost, no profit.
+    const fullyReturned = { ...sale, refundedNet: 6080 - 463, returnedCost: 2800 };
+    expect(saleProfitAfterReturns(fullyReturned)).toBe(0);
   });
 });
 

@@ -1,49 +1,15 @@
 import { PAYMENT_METHOD_LABELS } from '@tillbook/shared/constants';
 import { useMoney } from '@/hooks/useMoney';
 import { formatDateTime } from '@/lib/format';
+import { ReceiptHeader, ReceiptPaper, Row, Rule } from './ReceiptParts';
 
-function Row({ label, value, className = '' }) {
-  return (
-    <div className={`flex justify-between gap-3 ${className}`}>
-      <span className="min-w-0">{label}</span>
-      <span className="shrink-0 tabular-nums">{value}</span>
-    </div>
-  );
-}
-
-const Rule = () => (
-  <div aria-hidden="true" className="my-[2.5mm] border-t border-dashed border-black" />
-);
-
-/**
- * 80mm thermal receipt. 72mm of content (the printable width of most 80mm printers),
- * monospace, black only.
- */
+/** 80mm thermal receipt for a sale. */
 export function Receipt80({ sale, settings }) {
   const { format } = useMoney();
-  const address = settings.address?.split('\n').filter(Boolean) ?? [];
 
   return (
-    <article
-      aria-label={`Receipt ${sale.invoiceNo}`}
-      className="w-[80mm] bg-white px-[4mm] py-[5mm] font-mono text-[12px] leading-[1.4] text-black"
-    >
-      <header className="flex flex-col items-center gap-[1mm] text-center">
-        {settings.logoUrl && (
-          <img
-            src={settings.logoUrl}
-            alt=""
-            className="mb-[1.5mm] max-h-[18mm] max-w-[48mm] object-contain grayscale"
-          />
-        )}
-        <h1 className="font-mono text-[15px] font-medium tracking-normal text-black">
-          {settings.shopName}
-        </h1>
-        {address.map((line) => (
-          <p key={line}>{line}</p>
-        ))}
-        {settings.phone && <p>{settings.phone}</p>}
-      </header>
+    <ReceiptPaper label={`Receipt ${sale.invoiceNo}`}>
+      <ReceiptHeader settings={settings} />
 
       <Rule />
       <Row label="Invoice" value={sale.invoiceNo} />
@@ -55,7 +21,7 @@ export function Receipt80({ sale, settings }) {
       <ul aria-label="Items" className="flex flex-col gap-[1.5mm]">
         {sale.lines.map((line) => (
           <li key={line.product}>
-            <p className="break-words">{line.name}</p>
+            <p className="wrap-break-word">{line.name}</p>
             <Row
               className="pl-[3mm]"
               label={`${line.quantity} x ${format(line.unitPrice)}`}
@@ -107,6 +73,6 @@ export function Receipt80({ sale, settings }) {
       {settings.receiptFooter && (
         <p className="mt-[2mm] text-center whitespace-pre-line">{settings.receiptFooter}</p>
       )}
-    </article>
+    </ReceiptPaper>
   );
 }

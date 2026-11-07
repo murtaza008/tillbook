@@ -4,13 +4,16 @@ import { formatMoney } from '@tillbook/shared/money';
 import { computeSale, saleCost } from '@tillbook/shared/sale';
 import { withTransaction } from '#src/lib/db.js';
 import { AppError, badRequest, insufficientStock, notFound } from '#src/lib/errors.js';
+import { escapeRegex, paginate } from '#src/lib/pagination.js';
 import { nextNumber } from '#src/models/Counter.js';
 import { Customer } from '#src/models/Customer.js';
 import { Product } from '#src/models/Product.js';
 import { Sale } from '#src/models/Sale.js';
-import { serializeSale, serializeSaleLine } from '#src/serializers/sale.js';
+import { serializeSale, serializeSaleLine, serializeSaleRow } from '#src/serializers/sale.js';
+import { canSeeCost } from '#src/serializers/visibility.js';
 import { logActivity } from './activity.service.js';
 import { applyMovements } from './ledger.service.js';
+import { saleReturns } from './returns.service.js';
 import { getSettings } from './settings.service.js';
 
 const priceChanged = (message, details) =>
@@ -241,7 +244,7 @@ export async function createSale(input, audit) {
 export async function getSale(id, role) {
   const sale = await Sale.findById(id).populate('customer', 'name phone').lean();
   if (!sale) throw notFound('Sale not found.');
-  return serializeSale(sale, role);
+  return { ...serializeSale(sale, role), returns: await saleReturns(sale._id, role) };
 }
 
 /** The product's line on each of its last sales, newest first (product drawer). */
@@ -263,4 +266,74 @@ export async function productSales(productId, role, limit = 20) {
       ...line,
     };
   });
+}
+
+const oid = (value) => new mongoose.Types.ObjectId(value);
+
+export function salesFilter({ from, to, paymentMethod, cashier, status, customer, q }) {
+  const filter = {};
+  if (from || to) {
+    filter.createdAt = {};
+    if (from) filter.createdAt.$gte = from;
+    if (to) filter.createdAt.$lte = to;
+  }
+  if (paymentMethod) filter.paymentMethod = paymentMethod;
+  if (cashier) filter.cashier = oid(cashier);
+  if (status) filter.status = status;
+  if (customer) filter.customer = oid(customer);
+  if (q) {
+    const pattern = new RegExp(escapeRegex(q), 'i');
+    filter.$or = [{ invoiceNo: pattern }, { customerName: pattern }];
+  }
+  return filter;
+}
+
+/**
+ * Sales list plus a summary of everything matching the filters (not just this page):
+ * number of sales, takings, refunds, and for admins the profit after returns.
+ */
+export async function listSales(query, role) {
+  const filter = salesFilter(query);
+  const admin = canSeeCost(role);
+  const page = await paginate(Sale, filter, query, {
+    select: '-lines',
+    map: (sale) => serializeSaleRow(sale, role),
+  });
+  const [summary] = await Sale.aggregate([
+    { $match: filter },
+    {
+      $group: {
+        _id: null,
+        count: { $sum: 1 },
+        total: { $sum: '$total' },
+        refunded: { $sum: '$refundedTotal' },
+        profit: {
+          $sum: {
+            $subtract: [
+              { $subtract: ['$total', { $add: ['$taxTotal', '$refundedNet'] }] },
+              { $subtract: ['$costTotal', '$returnedCost'] },
+            ],
+          },
+        },
+      },
+    },
+  ]);
+  return {
+    ...page,
+    summary: {
+      count: summary?.count ?? 0,
+      total: summary?.total ?? 0,
+      refunded: summary?.refunded ?? 0,
+      ...(admin ? { profit: summary?.profit ?? 0 } : {}),
+    },
+  };
+}
+
+/** Everyone who has made a sale, for the cashier filter (staff can't list users). */
+export async function saleCashiers() {
+  const rows = await Sale.aggregate([
+    { $group: { _id: '$cashier', name: { $last: '$cashierName' } } },
+    { $sort: { name: 1 } },
+  ]);
+  return rows.map((r) => ({ id: String(r._id), name: r.name }));
 }

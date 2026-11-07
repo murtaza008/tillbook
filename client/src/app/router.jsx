@@ -15,6 +15,7 @@ const page = (load) => async () => {
 const appRoutes = [
   { path: 'pos', lazy: page(() => import('@/pages/Pos')) },
   { path: 'sales', lazy: page(() => import('@/pages/Sales')) },
+  { path: 'sales/:id', lazy: page(() => import('@/pages/SaleDetail')) },
   { path: 'returns', lazy: page(() => import('@/pages/Returns')) },
   { path: 'products', lazy: page(() => import('@/pages/Products')) },
   {
@@ -84,6 +85,11 @@ export const router = createBrowserRouter([
         path: '/print/receipt/:id',
         loader: requireUser,
         lazy: page(() => import('@/pages/print/Receipt')),
+      },
+      {
+        path: '/print/return/:id',
+        loader: requireUser,
+        lazy: page(() => import('@/pages/print/ReturnReceipt')),
       },
       {
         loader: requireUser,

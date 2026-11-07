@@ -61,3 +61,17 @@ export const ERROR_CODES = Object.freeze({
 });
 
 export const PAGINATION = Object.freeze({ DEFAULT_LIMIT: 25, MAX_LIMIT: 100 });
+
+export const RETURN_REASONS = Object.freeze({
+  damaged: 'Faulty or damaged',
+  wrong_item: 'Wrong item',
+  not_needed: 'No longer needed',
+  other: 'Other',
+});
+export const RETURN_REASON_VALUES = Object.keys(RETURN_REASONS);
+
+export const SALE_STATUS_LABELS = Object.freeze({
+  completed: 'Completed',
+  partially_returned: 'Partly returned',
+  returned: 'Returned',
+});

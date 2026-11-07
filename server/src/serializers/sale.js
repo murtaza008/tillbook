@@ -1,4 +1,4 @@
-import { saleProfit } from '@tillbook/shared/sale';
+import { lineRefund, saleProfitAfterReturns } from '@tillbook/shared/sale';
 import { canSeeCost } from './visibility.js';
 
 const id = (value) => (value ? String(value._id ?? value) : null);
@@ -20,7 +20,11 @@ export function serializeSaleLine(line, role) {
   };
   if (canSeeCost(role)) {
     out.unitCost = line.unitCost;
-    out.profit = line.netTotal - line.unitCost * line.quantity;
+    // After returns: what was refunded of the revenue and the cost of what came back.
+    const back = line.returnedQuantity
+      ? lineRefund({ ...line, returnedQuantity: 0 }, line.returnedQuantity)
+      : { net: 0, cost: 0 };
+    out.profit = line.netTotal - back.net - (line.unitCost * line.quantity - back.cost);
   }
   return out;
 }
@@ -64,7 +68,26 @@ export function serializeSale(sale, role) {
   };
   if (canSeeCost(role)) {
     out.costTotal = sale.costTotal;
-    out.profit = saleProfit(sale);
+    out.returnedCost = sale.returnedCost ?? 0;
+    out.profit = saleProfitAfterReturns(sale);
   }
+  return out;
+}
+
+/** Compact row for the sales list (no lines). */
+export function serializeSaleRow(sale, role) {
+  const out = {
+    id: id(sale),
+    invoiceNo: sale.invoiceNo,
+    createdAt: sale.createdAt,
+    customer: sale.customer ? { id: id(sale.customer), name: sale.customerName } : null,
+    cashier: { id: id(sale.cashier), name: sale.cashierName },
+    itemCount: sale.itemCount,
+    total: sale.total,
+    paymentMethod: sale.paymentMethod,
+    status: sale.status,
+    refundedTotal: sale.refundedTotal ?? 0,
+  };
+  if (canSeeCost(role)) out.profit = saleProfitAfterReturns(sale);
   return out;
 }

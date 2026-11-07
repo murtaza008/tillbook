@@ -61,7 +61,10 @@ const saleSchema = new mongoose.Schema(
     cashier: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     cashierName: { type: String, required: true },
     status: { type: String, enum: SALE_STATUS_VALUES, default: 'completed' },
+    // Running totals of this sale’s returns (see shared/src/sale.js lineRefund).
     refundedTotal: { type: Number, default: 0 },
+    refundedNet: { type: Number, default: 0 },
+    returnedCost: { type: Number, default: 0 },
     note: { type: String, default: '' },
   },
   { timestamps: true },
@@ -75,6 +78,8 @@ saleSchema.index(
 saleSchema.index({ createdAt: -1 });
 saleSchema.index({ cashier: 1, createdAt: -1 });
 saleSchema.index({ customer: 1, createdAt: -1 });
+saleSchema.index({ status: 1, createdAt: -1 });
+saleSchema.index({ paymentMethod: 1, createdAt: -1 });
 saleSchema.index({ 'lines.product': 1, createdAt: -1 });
 
 export const Sale = mongoose.model('Sale', saleSchema);

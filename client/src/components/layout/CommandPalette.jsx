@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Command } from 'cmdk';
-import { CornerDownLeft, Package, Search } from 'lucide-react';
+import { CornerDownLeft, Package, ReceiptText, Search } from 'lucide-react';
 import { Dialog as D } from 'radix-ui';
 import { useNavigate } from 'react-router';
 import { navForRole } from '@/app/navigation';
@@ -10,6 +10,7 @@ import { useDebounced } from '@/hooks/useDebounced';
 import { useMoney } from '@/hooks/useMoney';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { formatDate } from '@/lib/format';
 
 const groupHeading =
   '[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-fg-muted';
@@ -30,8 +31,8 @@ function Item({ icon: Icon, children, hint, onSelect, value, keywords }) {
 }
 
 /**
- * Ctrl+K palette: pages, plus products by name/SKU/barcode. Invoices and customers are
- * added as those modules land.
+ * Ctrl+K palette: pages, products by name/SKU/barcode, and invoices by number or customer.
+ * Customers are added with their module.
  */
 export function CommandPalette({ open, onOpenChange, role }) {
   const navigate = useNavigate();
@@ -49,6 +50,19 @@ export function CommandPalette({ open, onOpenChange, role }) {
     placeholderData: keepPreviousData,
   });
   const productResults = term.length >= 2 ? (products.data ?? []) : [];
+
+  // "INV-000123", "inv123" and "123" all find invoice 123; other text matches customer names.
+  const invoiceDigits = /^(?:inv-?)?(\d+)$/i.exec(term)?.[1];
+  const invoiceQuery = invoiceDigits ?? term;
+  const invoices = useQuery({
+    queryKey: ['sales', 'palette', invoiceQuery],
+    queryFn: ({ signal }) =>
+      api.get('/sales', { query: { q: invoiceQuery, limit: 5 }, signal }).then((r) => r.data),
+    enabled: open && term.length >= 2,
+    staleTime: 30_000,
+    placeholderData: keepPreviousData,
+  });
+  const invoiceResults = term.length >= 2 ? (invoices.data ?? []) : [];
 
   const go = (to) => {
     onOpenChange(false);
@@ -75,7 +89,7 @@ export function CommandPalette({ open, onOpenChange, role }) {
                 autoFocus
                 value={search}
                 onValueChange={setSearch}
-                placeholder="Search pages, products, SKUs or barcodes…"
+                placeholder="Search pages, products, barcodes or invoices…"
                 className="h-12 flex-1 bg-transparent text-md outline-none placeholder:text-fg-faint focus-visible:outline-none"
               />
               <Kbd>Esc</Kbd>
@@ -87,10 +101,29 @@ export function CommandPalette({ open, onOpenChange, role }) {
               )}
             >
               <Command.Empty className="px-3 py-8 text-center text-fg-muted">
-                {products.isFetching
+                {products.isFetching || invoices.isFetching
                   ? 'Searching…'
                   : 'No matches. Try a page name, product name, SKU or barcode.'}
               </Command.Empty>
+              {invoiceResults.length > 0 && (
+                <Command.Group heading="Invoices">
+                  {invoiceResults.map((sale) => (
+                    <Item
+                      key={sale.id}
+                      value={`invoice ${sale.id}`}
+                      keywords={[term, sale.invoiceNo, sale.customer?.name ?? '']}
+                      icon={ReceiptText}
+                      hint={`${format(sale.total)} · ${formatDate(sale.createdAt)}`}
+                      onSelect={() => go(`/sales/${sale.id}`)}
+                    >
+                      <span className="font-mono">{sale.invoiceNo}</span>
+                      <span className="ml-2 text-sm text-fg-muted">
+                        {sale.customer?.name ?? 'Walk-in'}
+                      </span>
+                    </Item>
+                  ))}
+                </Command.Group>
+              )}
               {productResults.length > 0 && (
                 <Command.Group heading="Products">
                   {productResults.map((product) => (
