@@ -79,3 +79,40 @@ export function rangeToInstants({ range = 'all', from = '', to = '' }, now = new
     ...(end ? { to: end.toISOString() } : {}),
   };
 }
+
+/**
+ * { range, from, to } → { from, to } calendar days ("2026-11-07") for reports, which need a
+ * bounded period. "All time" and incomplete custom ranges fall back to the last 30 days.
+ */
+export function rangeToDays({ range = '30d', from = '', to = '' }, now = new Date()) {
+  const today = startOfDay(now);
+  const span = (start) => ({ from: toDay(start), to: toDay(today) });
+  switch (range) {
+    case 'today':
+      return span(today);
+    case 'yesterday': {
+      const day = toDay(addDays(today, -1));
+      return { from: day, to: day };
+    }
+    case '7d':
+      return span(addDays(today, -6));
+    case 'month':
+      return span(new Date(today.getFullYear(), today.getMonth(), 1));
+    case 'custom': {
+      const f = parseDay(from);
+      const t = parseDay(to);
+      // Typed the wrong way round: swap rather than refuse.
+      if (f && t)
+        return f <= t ? { from: toDay(f), to: toDay(t) } : { from: toDay(t), to: toDay(f) };
+      if (f) return { from: toDay(f), to: toDay(today) };
+      return span(addDays(today, -29));
+    }
+    default:
+      return span(addDays(today, -29));
+  }
+}
+
+const weekdayFmt = new Intl.DateTimeFormat('en-US', { weekday: 'long' });
+
+/** "2026-11-07" → "Saturday". */
+export const weekdayName = (day) => weekdayFmt.format(parseDay(day));

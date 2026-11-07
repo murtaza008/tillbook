@@ -8,6 +8,7 @@ import {
   skuField,
 } from '@tillbook/shared/schemas';
 import { withTransaction } from '#src/lib/db.js';
+import { broadcastCatalogChanged } from '#src/lib/realtime.js';
 import { badRequest } from '#src/lib/errors.js';
 import { Category } from '#src/models/Category.js';
 import { nextNumber } from '#src/models/Counter.js';
@@ -519,6 +520,7 @@ export async function commitImport(input, audit) {
 
     return { number, summary, items, movements: movements.length, newCategories };
   });
+  if (outcome.number) broadcastCatalogChanged();
 
   return {
     number: outcome.number,

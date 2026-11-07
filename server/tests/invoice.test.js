@@ -4,7 +4,8 @@ import { Customer } from '#src/models/Customer.js';
 import { Sale } from '#src/models/Sale.js';
 import { Settings } from '#src/models/Settings.js';
 import { serializeSale } from '#src/serializers/sale.js';
-import { buildInvoiceModel, safeTimeZone } from '#src/services/invoice.service.js';
+import { safeTimeZone } from '#src/lib/time.js';
+import { buildInvoiceModel } from '#src/services/invoice.service.js';
 import { getSettings } from '#src/services/settings.service.js';
 import { app, createProduct, findCostFields, signInAs, useTestDb } from './helpers.js';
 

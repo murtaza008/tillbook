@@ -1,7 +1,8 @@
 import mongoose from 'mongoose';
-import { RETURN_REASONS } from '@tillbook/shared/constants';
+import { RETURN_REASONS, SOCKET_EVENTS } from '@tillbook/shared/constants';
 import { lineRefund, returnableQuantity, saleStatusFor } from '@tillbook/shared/sale';
 import { withTransaction } from '#src/lib/db.js';
+import { broadcast, broadcastStock } from '#src/lib/realtime.js';
 import { badRequest, conflict, notFound } from '#src/lib/errors.js';
 import { escapeRegex, paginate } from '#src/lib/pagination.js';
 import { nextNumber } from '#src/models/Counter.js';
@@ -201,6 +202,15 @@ export async function createReturn(saleId, input, audit) {
     const doc = await withTransaction((session) =>
       createReturnInTransaction(saleId, input, actor, audit, session),
     );
+    broadcast(SOCKET_EVENTS.RETURN_CREATED, {
+      id: String(doc._id),
+      number: doc.number,
+      saleId: String(doc.sale),
+      invoiceNo: doc.invoiceNo,
+      totalRefund: doc.totalRefund,
+      createdAt: doc.createdAt,
+    });
+    broadcastStock(doc.lines.map((l) => l.product)).catch(() => {});
     return { return: serializeReturn(doc.toObject(), role), replayed: false };
   } catch (err) {
     if (err?.code === 11000 && err.keyPattern?.clientId) {

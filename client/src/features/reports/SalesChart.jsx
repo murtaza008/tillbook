@@ -1,0 +1,113 @@
+import {
+  Bar,
+  CartesianGrid,
+  ComposedChart,
+  Line,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import { useMoney } from '@/hooks/useMoney';
+import { niceTicks, periodLabel, SERIES } from './chart-utils';
+
+const GRID = '#E7E5E4';
+const TICK = { fill: '#78716C', fontSize: 12 };
+
+function ChartTooltip({ active, payload, label }) {
+  const { format } = useMoney();
+  if (!active || !payload?.length) return null;
+  const row = payload[0].payload;
+  return (
+    <div className="min-w-44 rounded-lg border border-border bg-surface px-3 py-2.5 text-sm shadow-popover">
+      <p className="mb-1.5 font-medium text-fg">{periodLabel(label, true)}</p>
+      {Object.entries(SERIES).map(([key, s]) => (
+        <p key={key} className="flex items-center justify-between gap-4">
+          <span className="flex items-center gap-1.5 text-fg-secondary">
+            <span
+              aria-hidden="true"
+              className={key === 'profit' ? 'h-0.5 w-3 rounded-full' : 'size-2.5 rounded-sm'}
+              style={{ background: s.color }}
+            />
+            {s.label}
+          </span>
+          <span className="font-medium text-fg tabular-nums">{format(row[key])}</span>
+        </p>
+      ))}
+      <p className="mt-1 flex justify-between gap-4 text-fg-muted">
+        <span>Sales</span>
+        <span className="tabular-nums">{row.sales}</span>
+      </p>
+    </div>
+  );
+}
+
+/** Net sales (bars) and profit (line) per day or month. data: [{ period, netSales, profit, sales }] */
+export default function SalesChart({ data, height = 260 }) {
+  const { currency } = useMoney();
+  const compact = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency,
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  });
+  const points = data.map((d) => ({
+    ...d,
+    netSalesMajor: d.netSales / 100,
+    profitMajor: d.profit / 100,
+  }));
+  const { ticks, domain } = niceTicks(points.flatMap((p) => [p.netSalesMajor, p.profitMajor]));
+
+  return (
+    <ResponsiveContainer width="100%" height={height}>
+      <ComposedChart
+        data={points}
+        margin={{ top: 8, right: 4, bottom: 0, left: 0 }}
+        barCategoryGap="22%"
+      >
+        <CartesianGrid vertical={false} stroke={GRID} />
+        <XAxis
+          dataKey="period"
+          tickFormatter={(p) => periodLabel(p)}
+          tick={TICK}
+          tickLine={false}
+          axisLine={{ stroke: GRID }}
+          minTickGap={28}
+          interval="preserveStartEnd"
+        />
+        <YAxis
+          ticks={ticks}
+          domain={domain}
+          tickFormatter={(v) => compact.format(v)}
+          tick={TICK}
+          tickLine={false}
+          axisLine={false}
+          width={56}
+        />
+        <Tooltip
+          content={<ChartTooltip />}
+          cursor={{ fill: '#F5F5F4' }}
+          isAnimationActive={false}
+        />
+        <Bar
+          dataKey="netSalesMajor"
+          name={SERIES.netSales.label}
+          fill={SERIES.netSales.color}
+          radius={[4, 4, 0, 0]}
+          maxBarSize={22}
+          isAnimationActive={false}
+        />
+        <Line
+          dataKey="profitMajor"
+          name={SERIES.profit.label}
+          type="linear"
+          stroke={SERIES.profit.color}
+          strokeWidth={2}
+          dot={false}
+          activeDot={{ r: 4, strokeWidth: 2, stroke: '#FFFFFF' }}
+          isAnimationActive={false}
+        />
+      </ComposedChart>
+    </ResponsiveContainer>
+  );
+}

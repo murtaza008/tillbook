@@ -4,6 +4,7 @@ import PDFDocument from 'pdfkit';
 import { PAYMENT_METHOD_LABELS } from '@tillbook/shared/constants';
 import { formatMoney } from '@tillbook/shared/money';
 import { notFound } from '#src/lib/errors.js';
+import { safeTimeZone } from '#src/lib/time.js';
 import { Customer } from '#src/models/Customer.js';
 import { Sale } from '#src/models/Sale.js';
 import { serializeSale } from '#src/serializers/sale.js';
@@ -19,17 +20,6 @@ const COLOR = {
   subtle: '#F5F5F4',
   accent: '#1D5C4A',
 };
-
-/** A valid IANA time zone, or null. Invoices show the time where the reader is. */
-export function safeTimeZone(tz) {
-  if (!tz) return null;
-  try {
-    new Intl.DateTimeFormat('en-US', { timeZone: tz });
-    return tz;
-  } catch {
-    return null;
-  }
-}
 
 /** PNG/JPEG data URL → Buffer (the only image types PDFKit embeds). Anything else: null. */
 function logoBuffer(logoUrl) {

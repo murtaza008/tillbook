@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseDay, rangeToInstants, toDay } from './dates';
+import { parseDay, rangeToDays, rangeToInstants, toDay } from './dates';
 
 // 7 Nov 2026, 15:30 local time.
 const now = new Date(2026, 10, 7, 15, 30);
@@ -42,5 +42,34 @@ describe('day strings', () => {
     expect(parseDay('2026-13-01')).toBeNull();
     expect(parseDay('2026-02-30')).toBeNull();
     expect(parseDay('')).toBeNull();
+  });
+});
+
+describe('rangeToDays', () => {
+  it('turns presets into calendar days for reports', () => {
+    expect(rangeToDays({ range: 'today' }, now)).toEqual({ from: '2026-11-07', to: '2026-11-07' });
+    expect(rangeToDays({ range: 'yesterday' }, now)).toEqual({
+      from: '2026-11-06',
+      to: '2026-11-06',
+    });
+    expect(rangeToDays({ range: '7d' }, now)).toEqual({ from: '2026-11-01', to: '2026-11-07' });
+    expect(rangeToDays({ range: 'month' }, now)).toEqual({ from: '2026-11-01', to: '2026-11-07' });
+    expect(rangeToDays({}, now)).toEqual({ from: '2026-10-09', to: '2026-11-07' });
+    expect(rangeToDays({ range: 'all' }, now)).toEqual({ from: '2026-10-09', to: '2026-11-07' });
+  });
+
+  it('keeps valid custom days and repairs the rest', () => {
+    expect(rangeToDays({ range: 'custom', from: '2026-01-01', to: '2026-01-31' }, now)).toEqual({
+      from: '2026-01-01',
+      to: '2026-01-31',
+    });
+    expect(rangeToDays({ range: 'custom', from: '2026-10-01' }, now)).toEqual({
+      from: '2026-10-01',
+      to: '2026-11-07',
+    });
+    expect(rangeToDays({ range: 'custom', from: '2026-12-01', to: '2026-01-01' }, now)).toEqual({
+      from: '2026-01-01',
+      to: '2026-12-01',
+    });
   });
 });

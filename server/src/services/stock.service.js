@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import { countDelta } from '@tillbook/shared/ledger';
 import { ADJUSTMENT_REASONS } from '@tillbook/shared/constants';
 import { withTransaction } from '#src/lib/db.js';
+import { broadcastStock } from '#src/lib/realtime.js';
 import { badRequest, notFound } from '#src/lib/errors.js';
 import { paginate, searchFilter } from '#src/lib/pagination.js';
 import { nextNumber } from '#src/models/Counter.js';
@@ -125,6 +126,7 @@ export async function createStockIn(input, audit) {
     return doc;
   });
 
+  broadcastStock(lines.map((l) => l.product)).catch(() => {});
   return serializeStockIn(receipt);
 }
 
@@ -187,6 +189,7 @@ export async function createAdjustment(input, audit) {
     return created;
   });
 
+  broadcastStock([movement.product]).catch(() => {});
   const populated = await StockMovement.findById(movement._id)
     .populate('product', 'name sku')
     .lean();

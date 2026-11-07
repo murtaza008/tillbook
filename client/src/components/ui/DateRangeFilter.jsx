@@ -6,9 +6,18 @@ import { Select } from './Select';
 /**
  * Preset date ranges ("Today", "Last 7 days"…) with custom from/to days.
  * value: { range, from, to } as kept in the URL; onChange gets a patch of the same keys.
+ * `defaultRange` is what an empty `range` means (and is kept out of the URL).
+ * `allowAll` offers "All time"; reports need a bounded period and turn it off.
  */
-export function DateRangeFilter({ value, onChange, className }) {
-  const range = value.range || 'all';
+export function DateRangeFilter({
+  value,
+  onChange,
+  className,
+  defaultRange = 'all',
+  allowAll = true,
+}) {
+  const range = value.range || defaultRange;
+  const options = allowAll ? RANGE_PRESETS : RANGE_PRESETS.filter((p) => p.value !== 'all');
   return (
     <div className={cn('flex flex-wrap items-center gap-1.5', className)}>
       <Select
@@ -19,10 +28,10 @@ export function DateRangeFilter({ value, onChange, className }) {
           onChange(
             next === 'custom'
               ? { range: next }
-              : { range: next === 'all' ? '' : next, from: '', to: '' },
+              : { range: next === defaultRange ? '' : next, from: '', to: '' },
           )
         }
-        options={RANGE_PRESETS}
+        options={options}
       />
       {range === 'custom' && (
         <>

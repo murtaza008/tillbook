@@ -8,6 +8,7 @@ import { useLogout } from '@/features/auth/api';
 import { useHotkey } from '@/hooks/useHotkey';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useIsDesktopWide, useIsMobile } from '@/hooks/useMediaQuery';
+import { useRealtime } from '@/lib/realtime';
 import { sessionEndReason } from '@/lib/session';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { PageSkeleton } from './PageSkeleton';
@@ -50,6 +51,9 @@ export function AppShell() {
     const handle = idle(() => loadPalette());
     return () => cancel(handle);
   }, []);
+
+  // Live updates (sales, returns, stock) while signed in.
+  useRealtime(user?.id);
 
   useHotkey('mod+k', (event) => {
     event.preventDefault();

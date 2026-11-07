@@ -1,8 +1,9 @@
 import mongoose from 'mongoose';
-import { ERROR_CODES } from '@tillbook/shared/constants';
+import { ERROR_CODES, SOCKET_EVENTS } from '@tillbook/shared/constants';
 import { formatMoney } from '@tillbook/shared/money';
 import { computeSale, saleCost } from '@tillbook/shared/sale';
 import { withTransaction } from '#src/lib/db.js';
+import { broadcast, broadcastStock } from '#src/lib/realtime.js';
 import { AppError, badRequest, insufficientStock, notFound } from '#src/lib/errors.js';
 import { escapeRegex, paginate } from '#src/lib/pagination.js';
 import { nextNumber } from '#src/models/Counter.js';
@@ -193,6 +194,19 @@ async function createSaleInTransaction(input, actor, audit, session) {
   return sale;
 }
 
+/** Live update for every till and the dashboard (no cost or profit in the payload). */
+function announceSale(sale) {
+  broadcast(SOCKET_EVENTS.SALE_CREATED, {
+    id: String(sale._id),
+    invoiceNo: sale.invoiceNo,
+    total: sale.total,
+    itemCount: sale.itemCount,
+    cashierName: sale.cashierName,
+    createdAt: sale.createdAt,
+  });
+  broadcastStock(sale.lines.map((l) => l.product)).catch(() => {});
+}
+
 /** Stock errors from the ledger, reworded for the till. */
 async function friendlyStockError(err) {
   const { productId, available } = err.details ?? {};
@@ -229,6 +243,7 @@ export async function createSale(input, audit) {
       createSaleInTransaction(input, actor, audit, session),
     );
     const populated = await Sale.findById(sale._id).populate('customer', 'name phone').lean();
+    announceSale(populated);
     return { sale: serializeSale(populated, role), replayed: false };
   } catch (err) {
     // Two identical requests raced: the second hit the unique clientId index.

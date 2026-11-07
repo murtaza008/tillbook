@@ -1,0 +1,44 @@
+import { parseDay } from '@/lib/dates';
+
+// Validated pair: neutral stone bars for net sales, the accent line for profit (the one
+// accented line on the chart). Both are money, so they share one axis.
+export const SERIES = {
+  netSales: { label: 'Net sales', color: '#8E8781' },
+  profit: { label: 'Profit', color: '#1D5C4A' },
+};
+
+const dayFmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
+const monthFmt = new Intl.DateTimeFormat('en-US', { month: 'short' });
+const longDayFmt = new Intl.DateTimeFormat('en-US', {
+  weekday: 'short',
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+});
+const longMonthFmt = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' });
+
+/** "2026-11-07" → "Nov 7" (long: "Sat, Nov 7, 2026"); "2026-11" → "Nov" (long: "November 2026"). */
+export function periodLabel(period, long = false) {
+  if (period.length === 7) {
+    return (long ? longMonthFmt : monthFmt).format(parseDay(`${period}-01`));
+  }
+  return (long ? longDayFmt : dayFmt).format(parseDay(period));
+}
+
+/**
+ * Round axis ticks for money: steps of 1, 2, 2.5 or 5 × a power of ten, covering the data
+ * (including negative profit days). Returns { ticks, domain }.
+ */
+export function niceTicks(values, count = 4) {
+  const min = Math.min(0, ...values);
+  const max = Math.max(0, ...values);
+  if (max === min) return { ticks: [0, 1], domain: [0, 1] };
+  const rough = (max - min) / count;
+  const power = 10 ** Math.floor(Math.log10(rough));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * power).find((s) => s >= rough);
+  const lo = Math.floor(min / step) * step;
+  const hi = Math.ceil(max / step) * step;
+  const ticks = [];
+  for (let t = lo; t <= hi + step / 2; t += step) ticks.push(Math.round(t * 100) / 100);
+  return { ticks, domain: [lo, hi] };
+}

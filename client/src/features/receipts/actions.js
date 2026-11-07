@@ -1,4 +1,5 @@
 import { api } from '@/lib/api';
+import { saveBlob } from '@/lib/download';
 
 export const PRINT_MESSAGES = Object.freeze({
   READY: 'tillbook:receipt-ready',
@@ -69,16 +70,6 @@ export const printReceipt = (saleId) => printPage(`/print/receipt/${saleId}`);
 
 /** Print the return receipt. */
 export const printReturnReceipt = (returnId) => printPage(`/print/return/${returnId}`);
-
-/** Save a Blob under `filename` through a temporary link. */
-function saveBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const link = Object.assign(document.createElement('a'), { href: url, download: filename });
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 30_000);
-}
 
 /** Download the A4 PDF invoice. The date on it is shown in this browser's time zone. */
 export async function downloadInvoice(sale) {
