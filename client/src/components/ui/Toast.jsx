@@ -6,10 +6,10 @@ export { toast };
  * Sonner with its default look switched off; every part is styled with our tokens.
  * Usage: toast.success('Product saved'), toast('Product deleted', { action: { label: 'Undo', onClick } })
  */
-export function Toaster() {
+export function Toaster({ position = 'bottom-right' }) {
   return (
     <SonnerToaster
-      position="bottom-right"
+      position={position}
       gap={8}
       visibleToasts={4}
       duration={5000}

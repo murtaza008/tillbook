@@ -21,7 +21,7 @@ import { cn } from '@/lib/cn';
 import { formatDate, formatDateTime, formatPercent } from '@/lib/format';
 import { productMovementsQuery } from '@/features/stock/api';
 import { MovementReference, MovementType, QuantityChange } from '@/features/stock/MovementCells';
-import { priceHistoryQuery, productQuery } from './api';
+import { priceHistoryQuery, productQuery, productSalesQuery } from './api';
 import { STOCK_LABELS } from './constants';
 
 const SOURCE_LABELS = {
@@ -153,6 +153,56 @@ function ProductMovements({ productId }) {
           <div className="flex flex-col items-end">
             <QuantityChange quantity={m.quantity} />
             <span className="text-xs text-fg-muted tabular-nums">→ {m.balanceAfter}</span>
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function ProductSales({ productId, isAdmin }) {
+  const { format } = useMoney();
+  const sales = useQuery(productSalesQuery(productId));
+  if (sales.isPending) {
+    return (
+      <div className="flex flex-col gap-3 py-2">
+        {[0, 1, 2].map((i) => (
+          <SkeletonText key={i} className="w-full" />
+        ))}
+      </div>
+    );
+  }
+  if (!sales.data?.length) {
+    return (
+      <EmptyState
+        icon={ReceiptText}
+        title="No sales yet"
+        description="The last 20 sales of this product will be listed here."
+        className="py-10"
+      />
+    );
+  }
+  return (
+    <ol className="flex flex-col">
+      {sales.data.map((s) => (
+        <li
+          key={s.saleId}
+          className="grid grid-cols-[1fr_auto] items-center gap-3 border-b border-border py-2.5 last:border-b-0"
+        >
+          <div className="flex min-w-0 flex-col">
+            <span className="font-mono text-sm font-medium">{s.invoiceNo}</span>
+            <span className="text-xs text-fg-muted">
+              {formatDateTime(s.createdAt)} · {s.cashierName}
+            </span>
+          </div>
+          <div className="flex flex-col items-end">
+            <span className="tabular-nums">
+              {s.quantity} × {format(s.unitPrice)}
+            </span>
+            <span className="text-xs text-fg-muted tabular-nums">
+              {format(s.lineTotal)}
+              {isAdmin && ` · ${format(s.profit)} profit`}
+            </span>
           </div>
         </li>
       ))}
@@ -317,13 +367,8 @@ export function ProductDrawer({
                 <ProductMovements productId={product.id} />
               </TabsContent>
 
-              <TabsContent value="sales">
-                <EmptyState
-                  icon={ReceiptText}
-                  title="No sales yet"
-                  description="The last 20 sales of this product will be listed here."
-                  className="py-10"
-                />
+              <TabsContent value="sales" className="pt-1">
+                <ProductSales productId={product.id} isAdmin={isAdmin} />
               </TabsContent>
             </Tabs>
           </>

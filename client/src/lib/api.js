@@ -2,12 +2,14 @@ const API_ORIGIN = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '');
 export const API_BASE = `${API_ORIGIN}/api/v1`;
 
 export class ApiError extends Error {
-  constructor({ status, code, message, fields }) {
+  constructor({ status, code, message, fields, details }) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
     this.fields = fields;
+    // Machine-readable context, e.g. { productId, available } for INSUFFICIENT_STOCK.
+    this.details = details;
   }
 
   /** True when the server could not be reached at all (asleep, offline, CORS). */
@@ -63,6 +65,7 @@ async function send(method, path, { body, query, signal, headers } = {}) {
       code: error.code ?? 'HTTP_ERROR',
       message: error.message ?? `Request failed (${response.status}).`,
       fields: error.fields,
+      details: error.details,
     });
   }
   return payload;

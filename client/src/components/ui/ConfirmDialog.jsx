@@ -14,11 +14,18 @@ export function ConfirmDialog({
   tone = 'danger',
   loading = false,
   onConfirm,
+  onCloseAutoFocus,
   children,
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="sm" title={title} description={description} showClose={false}>
+      <DialogContent
+        size="sm"
+        title={title}
+        description={description}
+        showClose={false}
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
         {children && <DialogBody>{children}</DialogBody>}
         <DialogFooter>
           <DialogClose asChild>

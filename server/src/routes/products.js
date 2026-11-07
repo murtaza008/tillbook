@@ -7,6 +7,7 @@ import { requireAuth, requireRole } from '#src/middleware/auth.js';
 import { validate } from '#src/middleware/validate.js';
 import { auditContext } from '#src/services/activity.service.js';
 import * as products from '#src/services/products.service.js';
+import { productSales } from '#src/services/sales.service.js';
 import { productMovements } from '#src/services/stock.service.js';
 
 export const productsRouter = Router();
@@ -45,6 +46,11 @@ productsRouter.get('/:id/price-history', validate({ params: idParam }), async (r
 // Last 20 ledger rows for the product drawer; staff get them without unit cost.
 productsRouter.get('/:id/movements', validate({ params: idParam }), async (req, res) => {
   res.json({ data: await productMovements(req.valid.params.id, req.user.role) });
+});
+
+// Last 20 sales of the product; staff get them without cost or profit.
+productsRouter.get('/:id/sales', validate({ params: idParam }), async (req, res) => {
+  res.json({ data: await productSales(req.valid.params.id, req.user.role) });
 });
 
 productsRouter.post(

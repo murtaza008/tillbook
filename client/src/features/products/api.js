@@ -6,6 +6,7 @@ export const productKeys = {
   list: (params) => ['products', 'list', params],
   detail: (id) => ['products', 'detail', id],
   priceHistory: (id) => ['products', 'price-history', id],
+  sales: (id) => ['products', 'sales', id],
   brands: ['products', 'brands'],
 };
 export const categoryKeys = { all: ['categories'] };
@@ -29,6 +30,13 @@ export const priceHistoryQuery = (id) =>
     queryKey: productKeys.priceHistory(id),
     queryFn: ({ signal }) =>
       api.get(`/products/${id}/price-history`, { signal }).then((r) => r.data),
+    enabled: Boolean(id),
+  });
+
+export const productSalesQuery = (id) =>
+  queryOptions({
+    queryKey: productKeys.sales(id),
+    queryFn: ({ signal }) => api.get(`/products/${id}/sales`, { signal }).then((r) => r.data),
     enabled: Boolean(id),
   });
 

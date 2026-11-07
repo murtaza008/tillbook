@@ -66,8 +66,10 @@ export function ProductCombobox({
       pick(loaded);
       return;
     }
-    // A scanner is faster than the debounce: look the code up directly.
-    if (/^[A-Za-z0-9._/-]{4,}$/.test(value) && !results.data?.length) {
+    // A scanner is faster than the debounce: when the results on screen aren't for what was
+    // just typed (or there are none), look the code up directly instead of trusting them.
+    const resultsAreStale = q !== value || items.length === 0;
+    if (/^[A-Za-z0-9._/-]{4,}$/.test(value) && resultsAreStale) {
       event.preventDefault();
       setResolving(true);
       try {
