@@ -8,7 +8,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Drawer, DrawerContent } from '@/components/ui/Drawer';
 import { Kbd } from '@/components/ui/Kbd';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { SegmentedList, SegmentedTrigger, Tabs } from '@/components/ui/Tabs';
+import { Segmented } from '@/components/ui/Segmented';
 import { toast } from '@/components/ui/Toast';
 import { settingsQuery } from '@/features/settings/api';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
@@ -40,6 +40,7 @@ import { DiscountDialog } from './DiscountDialog';
 import { CategoryChips, ProductResults } from './ProductResults';
 import { buildIndex, findByCode, searchCatalog } from './search';
 import { playErrorTone } from './sound';
+import { PageTitle } from '@/components/ui/PageTitle';
 
 const NO_PRODUCTS = [];
 const RESULT_LIMIT = 60;
@@ -404,6 +405,7 @@ export function Register({ user, onSaleComplete }) {
         pointerType.current = event.pointerType;
       }}
     >
+      <PageTitle>POS</PageTitle>
       <h1 className="sr-only">POS</h1>
       <div className="flex min-h-0 flex-1">
         <section aria-label="Products" className="flex min-w-0 flex-1 flex-col">
@@ -441,16 +443,16 @@ export function Register({ user, onSaleComplete }) {
                   F2
                 </Kbd>
               </div>
-              <Tabs value={view} onValueChange={setView}>
-                <SegmentedList aria-label="Result layout" className="h-10">
-                  <SegmentedTrigger value="grid" aria-label="Grid">
-                    <LayoutGrid size={16} strokeWidth={1.75} aria-hidden="true" />
-                  </SegmentedTrigger>
-                  <SegmentedTrigger value="list" aria-label="List">
-                    <List size={16} strokeWidth={1.75} aria-hidden="true" />
-                  </SegmentedTrigger>
-                </SegmentedList>
-              </Tabs>
+              <Segmented
+                aria-label="Result layout"
+                className="h-10"
+                value={view}
+                onValueChange={setView}
+                options={[
+                  { value: 'grid', label: 'Grid', icon: LayoutGrid },
+                  { value: 'list', label: 'List', icon: List },
+                ]}
+              />
             </div>
             {catalog.data && (
               <CategoryChips

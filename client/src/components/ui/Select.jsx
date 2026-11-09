@@ -40,7 +40,7 @@ export function Select(props) {
         aria-describedby={ariaDescribedBy}
         className={cn(
           inputBase,
-          'inline-flex items-center justify-between gap-2 text-left data-[placeholder]:text-fg-faint',
+          'inline-flex items-center justify-between gap-2 text-left data-[placeholder]:text-fg-muted',
           className,
         )}
       >

@@ -12,7 +12,7 @@ export async function signInAsDemo(page, role) {
 
 /** Sign out through the user menu in the top bar. */
 export async function signOut(page) {
-  await page.getByRole('button', { name: /^Account menu for/ }).click();
+  await page.getByRole('button', { name: /account menu$/ }).click();
   await page.getByRole('menuitem', { name: 'Sign out' }).click();
   await expect(page).toHaveURL(/\/login$/);
 }

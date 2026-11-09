@@ -5,13 +5,20 @@
 
 const normalize = (value) => value.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '');
 
-/** Pre-computed search text per product. Rebuild when the catalogue changes. */
+const collator = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
+
+/**
+ * Pre-computed search text per product, sorted by name once here so searches never sort
+ * (that sort was the slowest part on broad queries). Rebuild when the catalogue changes.
+ */
 export function buildIndex(products) {
-  return products.map((product) => ({
-    product,
-    name: normalize(product.name),
-    text: normalize(`${product.name} ${product.sku} ${product.barcode ?? ''} ${product.brand}`),
-  }));
+  return products
+    .map((product) => ({
+      product,
+      name: normalize(product.name),
+      text: normalize(`${product.name} ${product.sku} ${product.barcode ?? ''} ${product.brand}`),
+    }))
+    .sort((a, b) => collator.compare(a.name, b.name));
 }
 
 /** Exact barcode or SKU match: what a scanner types before pressing Enter. */
@@ -44,12 +51,14 @@ export function searchCatalog(index, query, { category = null, limit = 60 } = {}
     return { items: pool.slice(0, limit).map((e) => e.product), total: pool.length };
   }
 
-  const matches = [];
+  // One bucket per rank; the index is already in name order, so each bucket is too.
+  const buckets = [[], [], [], [], []];
+  let total = 0;
   for (const entry of pool) {
     if (tokens.every((t) => entry.text.includes(t))) {
-      matches.push({ entry, score: rank(entry, q, tokens) });
+      buckets[rank(entry, q, tokens)].push(entry.product);
+      total += 1;
     }
   }
-  matches.sort((a, b) => a.score - b.score || a.entry.name.localeCompare(b.entry.name));
-  return { items: matches.slice(0, limit).map((m) => m.entry.product), total: matches.length };
+  return { items: buckets.flat().slice(0, limit), total };
 }

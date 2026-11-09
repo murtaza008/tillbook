@@ -79,7 +79,9 @@ describe('demo reset', () => {
     expect(count[7]).toBeGreaterThan(count[3] * 1.5);
 
     const summary = await stockSummary();
+    // "A few products below their reorder level": the neglected ones, not a third of the shop.
     expect(summary.lowStock).toBeGreaterThanOrEqual(3);
+    expect(summary.lowStock).toBeLessThanOrEqual(15);
 
     const login = await request(app).post('/api/v1/auth/demo').send({ role: 'admin' }).expect(200);
     expect(login.body.user.name).toBe('Amira Khan');

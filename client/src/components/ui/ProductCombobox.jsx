@@ -119,13 +119,19 @@ export function ProductCombobox({
             )}
           </div>
         </P.Anchor>
-        <P.Portal>
+        {/* Always mounted (hidden while closed): the input's aria-controls points at the list. */}
+        <P.Portal forceMount>
           <P.Content
+            forceMount
             align="start"
             sideOffset={4}
             onOpenAutoFocus={(event) => event.preventDefault()}
             onInteractOutside={(event) => event.preventDefault()}
-            className={cn(popoverSurface, 'w-(--radix-popover-trigger-width) min-w-80 p-1')}
+            className={cn(
+              popoverSurface,
+              'w-(--radix-popover-trigger-width) min-w-80 p-1',
+              !showList && 'hidden',
+            )}
           >
             <Command.List className="max-h-72 scrollbar-thin overflow-y-auto">
               {q && !results.isPending && items.length === 0 && (

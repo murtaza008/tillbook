@@ -77,7 +77,7 @@ function PriceHistory({ productId, isAdmin }) {
           size={12}
           strokeWidth={1.75}
           aria-label="changed to"
-          className="text-fg-faint"
+          className="text-fg-muted"
         />
         {format(after)}
       </span>

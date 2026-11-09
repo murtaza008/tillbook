@@ -77,7 +77,7 @@ export default function CustomersPage() {
       accessorKey: 'phone',
       header: 'Phone',
       meta: { className: 'whitespace-nowrap tabular-nums text-fg-secondary' },
-      cell: ({ getValue }) => getValue() || <span className="text-fg-faint">—</span>,
+      cell: ({ getValue }) => getValue() || <span className="text-fg-muted">—</span>,
     },
     {
       accessorKey: 'email',
@@ -87,7 +87,7 @@ export default function CustomersPage() {
         getValue() ? (
           <span className="block max-w-56 truncate">{getValue()}</span>
         ) : (
-          <span className="text-fg-faint">—</span>
+          <span className="text-fg-muted">—</span>
         ),
     },
     {
@@ -114,7 +114,7 @@ export default function CustomersPage() {
             {formatRelative(getValue())}
           </time>
         ) : (
-          <span className="text-fg-faint">Never</span>
+          <span className="text-fg-muted">Never</span>
         ),
     },
     {

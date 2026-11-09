@@ -57,7 +57,7 @@ test('the dashboard updates live when a sale is made elsewhere', async ({ page }
   await expect(countTile.locator('dd').first()).toHaveText(String(before + 1));
 
   // The chart switches to months.
-  await page.getByRole('tab', { name: '12 months' }).click();
+  await page.getByRole('radio', { name: '12 months' }).click();
   await expect(page.getByText('Last 12 months')).toBeVisible();
 
   expect(errors).toEqual([]);
@@ -67,8 +67,7 @@ test('stock on the till updates live', async ({ page }) => {
   await signInAsDemo(page, 'staff');
   await page.keyboard.type('live test');
   const card = page.getByRole('button', { name: new RegExp(`^Add ${PRODUCT.name}`) });
-  const stockText = async () =>
-    (await card.getAttribute('aria-label')).match(/(\d+) (in stock|left)/)?.[1];
+  const stockText = async () => (await card.textContent()).match(/(\d+) (in stock|left)/)?.[1];
   const before = Number(await stockText());
 
   await sellOne();

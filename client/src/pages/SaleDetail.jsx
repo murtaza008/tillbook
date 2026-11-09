@@ -21,6 +21,7 @@ import { useIsAdmin } from '@/hooks/useCurrentUser';
 import { useMoney } from '@/hooks/useMoney';
 import { cn } from '@/lib/cn';
 import { formatDateTime } from '@/lib/format';
+import { PageTitle } from '@/components/ui/PageTitle';
 
 function Line({ label, value, strong, muted, className }) {
   return (
@@ -83,7 +84,7 @@ function ItemsTable({ sale, isAdmin }) {
                 </Link>
               </TD>
               <TD numeric>{line.quantity}</TD>
-              <TD numeric className={line.returnedQuantity ? 'text-warning' : 'text-fg-faint'}>
+              <TD numeric className={line.returnedQuantity ? 'text-warning' : 'text-fg-muted'}>
                 {line.returnedQuantity || '—'}
               </TD>
               <TD numeric>{format(line.unitPrice)}</TD>
@@ -254,6 +255,7 @@ export default function SaleDetailPage() {
         </Link>
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
           <div className="flex min-w-0 flex-col gap-1">
+            <PageTitle>{data.invoiceNo}</PageTitle>
             <h1 className="flex items-center gap-3 text-xl font-semibold">
               <span className="font-mono">{data.invoiceNo}</span>
               <SaleStatusBadge status={data.status} />

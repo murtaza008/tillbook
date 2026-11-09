@@ -24,7 +24,6 @@ export function UserMenu({ user, onSignOut, onChangePassword }) {
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          aria-label={`Account menu for ${user.name}, ${user.role === 'admin' ? 'Admin' : 'Staff'}`}
           className="flex h-8 items-center gap-2 rounded-md pr-1.5 pl-1 text-base transition-colors duration-150 hover:bg-hover data-[state=open]:bg-hover"
         >
           <span
@@ -33,13 +32,16 @@ export function UserMenu({ user, onSignOut, onChangePassword }) {
           >
             {initials(user.name)}
           </span>
-          <span className="hidden max-w-32 truncate font-medium sm:inline">{user.name}</span>
+          {/* The visible name and role are the button's accessible name (screen-reader only on phones). */}
+          <span className="sr-only max-w-32 truncate font-medium sm:not-sr-only">{user.name}</span>
+          <span className="sr-only">, </span>
           <Badge
             tone={user.role === 'admin' ? 'accent' : 'neutral'}
-            className="hidden sm:inline-flex"
+            className="sr-only sm:not-sr-only sm:inline-flex"
           >
             {user.role === 'admin' ? 'Admin' : 'Staff'}
           </Badge>
+          <span className="sr-only">, account menu</span>
           <ChevronDown size={14} strokeWidth={1.75} className="text-fg-muted" aria-hidden="true" />
         </button>
       </DropdownMenuTrigger>

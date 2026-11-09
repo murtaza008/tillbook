@@ -95,7 +95,7 @@ function CartLine({
         <div className="flex shrink-0 flex-col items-end">
           <span className="font-medium tabular-nums">{format(computed.lineTotal)}</span>
           {computed.lineDiscount > 0 && (
-            <span className="text-xs text-fg-faint tabular-nums line-through">
+            <span className="text-xs text-fg-muted tabular-nums line-through">
               {format(computed.gross)}
             </span>
           )}

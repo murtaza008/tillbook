@@ -187,14 +187,14 @@ export async function generateHistory({
         popularity,
         reorderLevel,
         stock: 0,
-        // Roughly a week and a half of sales, never less than twice the reorder level.
-        target: Math.max(reorderLevel * 2, Math.ceil(popularity * 0.45 * 1.6) + reorderLevel),
+        // Twice the reorder level plus about two and a half weeks of sales.
+        target: reorderLevel * 2 + Math.ceil(popularity * 1.2),
       });
     }
   }
   log(`${products.length} products`);
 
-  // A handful of products stop being reordered three weeks before the end, so the demo
+  // A handful of products stop being reordered six weeks before the end, so the demo
   // has real low-stock and out-of-stock items.
   const neglected = new Set(
     [
@@ -211,8 +211,8 @@ export async function generateHistory({
   const restock = async (day, minutes, { initial = false } = {}) => {
     const bySupplier = new Map();
     for (const p of products) {
-      if (!initial && neglected.has(p.id) && day >= days - 24) continue;
-      if (!initial && p.stock > p.reorderLevel * 1.5) continue;
+      if (!initial && neglected.has(p.id) && day >= days - 45) continue;
+      if (!initial && p.stock > p.reorderLevel * 2) continue;
       const quantity = p.target - p.stock;
       if (quantity <= 0) continue;
       if (!bySupplier.has(p.brand)) bySupplier.set(p.brand, []);

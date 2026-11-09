@@ -48,7 +48,7 @@ function Preview({ control, stock }) {
     >
       <span className="text-fg-muted">Stock</span>
       <span>{stock}</span>
-      <ArrowRight size={14} strokeWidth={1.75} aria-label="becomes" className="text-fg-faint" />
+      <ArrowRight size={14} strokeWidth={1.75} aria-label="becomes" className="text-fg-muted" />
       <span className="font-semibold">{after}</span>
       <span className="ml-auto text-sm text-fg-muted">
         {after < 0

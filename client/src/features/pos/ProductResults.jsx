@@ -43,7 +43,6 @@ export function ProductResults({ items, view, activeIndex, inCart, onAdd, onHove
                 disabled={available <= 0}
                 onClick={(event) => onAdd(product, event)}
                 onPointerEnter={() => onHover(index)}
-                aria-label={`Add ${product.name}, ${format(product.sellingPrice)}, ${note.text}`}
                 className={cn(
                   'flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left transition-colors duration-100',
                   'hover:bg-subtle data-[active]:bg-subtle data-[active]:shadow-[inset_2px_0_0_var(--color-accent)]',
@@ -51,6 +50,7 @@ export function ProductResults({ items, view, activeIndex, inCart, onAdd, onHove
                   'focus-visible:-outline-offset-2',
                 )}
               >
+                <span className="sr-only">Add </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="flex items-baseline justify-between gap-3">
                     <span className="truncate font-medium">{product.name}</span>
@@ -100,7 +100,6 @@ export function ProductResults({ items, view, activeIndex, inCart, onAdd, onHove
               disabled={available <= 0}
               onClick={(event) => onAdd(product, event)}
               onPointerEnter={() => onHover(index)}
-              aria-label={`Add ${product.name}, ${format(product.sellingPrice)}, ${note.text}`}
               className={cn(
                 'flex min-h-[104px] w-full flex-col gap-1 rounded-lg border border-border bg-surface p-3 text-left',
                 'transition-[border-color,background-color,transform] duration-100 ease-out',
@@ -109,6 +108,7 @@ export function ProductResults({ items, view, activeIndex, inCart, onAdd, onHove
                 'disabled:cursor-not-allowed disabled:bg-subtle disabled:opacity-60',
               )}
             >
+              <span className="sr-only">Add </span>
               <span className="line-clamp-2 leading-snug font-medium">{product.name}</span>
               <span className="truncate font-mono text-xs text-fg-muted">{product.sku}</span>
               <span className="mt-auto flex items-end justify-between gap-2 pt-1">
@@ -146,7 +146,7 @@ export function CategoryChips({ categories, counts, value, onChange, total }) {
         )}
       >
         {label}
-        <span className={cn('text-xs tabular-nums', active ? 'text-accent/80' : 'text-fg-faint')}>
+        <span className={cn('text-xs tabular-nums', active ? 'text-accent/80' : 'text-fg-muted')}>
           {count}
         </span>
       </button>

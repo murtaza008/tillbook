@@ -99,6 +99,7 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-dvh bg-bg text-md text-fg">
+      <title>Tillbook: inventory and checkout for small shops</title>
       <header className="border-b border-border bg-surface">
         <div className="mx-auto flex h-16 max-w-[1120px] items-center justify-between gap-4 px-4">
           <span className="text-lg font-semibold tracking-tight">Tillbook</span>

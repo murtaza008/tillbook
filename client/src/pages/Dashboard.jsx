@@ -8,15 +8,9 @@ import { Button } from '@/components/ui/Button';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { Segmented } from '@/components/ui/Segmented';
 import { Skeleton } from '@/components/ui/Skeleton';
-import {
-  SegmentedList,
-  SegmentedTrigger,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from '@/components/ui/Tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import {
   KpiTile,
   LowStockCard,
@@ -151,12 +145,15 @@ export default function DashboardPage() {
                 title="Sales and profit"
                 description={chartRange === 'days' ? 'Last 30 days' : 'Last 12 months'}
                 actions={
-                  <Tabs value={chartRange} onValueChange={setChartRange}>
-                    <SegmentedList aria-label="Chart period">
-                      <SegmentedTrigger value="days">30 days</SegmentedTrigger>
-                      <SegmentedTrigger value="months">12 months</SegmentedTrigger>
-                    </SegmentedList>
-                  </Tabs>
+                  <Segmented
+                    aria-label="Chart period"
+                    value={chartRange}
+                    onValueChange={setChartRange}
+                    options={[
+                      { value: 'days', label: '30 days' },
+                      { value: 'months', label: '12 months' },
+                    ]}
+                  />
                 }
               />
               <div className="flex flex-col gap-3 p-4">

@@ -20,7 +20,7 @@
 
   --color-fg: #1c1917;
   --color-fg-secondary: #57534e;
-  --color-fg-muted: #78716c;
+  --color-fg-muted: #726b66; /* brief: #78716C; darkened a touch for 4.5:1 on every surface */
   --color-fg-faint: #a8a29e;
 
   --color-accent: #1d5c4a;

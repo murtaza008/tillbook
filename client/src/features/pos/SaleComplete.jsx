@@ -12,6 +12,7 @@ import { modKeyLabel, useHotkey } from '@/hooks/useHotkey';
 import { useMoney } from '@/hooks/useMoney';
 import { formatDateTime } from '@/lib/format';
 import { saleQuery } from './api';
+import { PageTitle } from '@/components/ui/PageTitle';
 
 function Line({ label, value, strong }) {
   return (
@@ -27,7 +28,7 @@ function Receipt({ sale }) {
   return (
     <div className="rounded-lg border border-border bg-surface">
       <div className="flex items-center justify-between border-b border-border px-4 py-3">
-        <span className="font-mono font-medium">{sale.invoiceNo}</span>
+        <span className="font-mono font-medium whitespace-nowrap">{sale.invoiceNo}</span>
         <span className="text-sm text-fg-muted">{formatDateTime(sale.createdAt)}</span>
       </div>
       <ul aria-label="Items sold" className="flex flex-col gap-2 px-4 py-3">
@@ -108,6 +109,7 @@ export function SaleComplete({ saleId, onNewSale }) {
   return (
     <div className="h-full scrollbar-thin overflow-y-auto">
       <div className="mx-auto flex w-full max-w-110 flex-col gap-5 px-4 py-8 md:py-12">
+        <PageTitle>Sale complete</PageTitle>
         <h1 className="sr-only">POS</h1>
         {sale.isError ? (
           <Alert title="This sale couldn’t be loaded">{sale.error.message}</Alert>

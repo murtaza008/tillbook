@@ -52,7 +52,9 @@ export default function ReturnsPage() {
     {
       accessorKey: 'number',
       header: 'Return',
-      cell: ({ getValue }) => <span className="font-mono font-medium">{getValue()}</span>,
+      cell: ({ getValue }) => (
+        <span className="font-mono font-medium whitespace-nowrap">{getValue()}</span>
+      ),
     },
     {
       accessorKey: 'createdAt',
@@ -68,7 +70,7 @@ export default function ReturnsPage() {
         <Link
           to={`/sales/${row.original.sale.id}`}
           onClick={(e) => e.stopPropagation()}
-          className="font-mono text-accent hover:underline"
+          className="font-mono whitespace-nowrap text-accent hover:underline"
         >
           {row.original.sale.invoiceNo}
         </Link>

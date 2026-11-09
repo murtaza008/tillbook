@@ -21,7 +21,7 @@ export function KpiTile({ label, value, previous, format, weekday }) {
     <div className="flex flex-col gap-1 bg-surface px-4 py-3.5">
       <dt className="text-sm text-fg-muted">{label}</dt>
       <dd className="text-xl font-semibold tabular-nums">{format(value)}</dd>
-      <dd className="flex items-center gap-1 text-sm">
+      <dd className="flex flex-wrap items-center gap-x-1 text-sm">
         {pct === null ? (
           <span className="text-fg-muted">
             {value ? `None by now last ${weekday}` : `Same as last ${weekday}`}
@@ -40,7 +40,7 @@ export function KpiTile({ label, value, previous, format, weekday }) {
               {up ? '+' : ''}
               {formatPercent(pct)}
             </span>
-            <span className="text-fg-muted">vs last {weekday}</span>
+            <span className="whitespace-nowrap text-fg-muted">vs last {weekday}</span>
           </>
         )}
       </dd>
@@ -97,7 +97,7 @@ export function RankedProducts({ items, metric, emptyText }) {
           key={item.product}
           className="grid grid-cols-[1.25rem_1fr_auto] items-center gap-x-3 px-4 py-2"
         >
-          <span className="text-sm text-fg-faint tabular-nums">{index + 1}</span>
+          <span className="text-sm text-fg-muted tabular-nums">{index + 1}</span>
           <div className="flex min-w-0 flex-col gap-1">
             <Link to={`/products?product=${item.product}`} className="truncate hover:underline">
               {item.name}

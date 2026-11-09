@@ -4,7 +4,7 @@ import { Alert } from '@/components/ui/Alert';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Table, TableContainer, TBody, TD, TH, THead, TR } from '@/components/ui/Table';
-import { SegmentedList, SegmentedTrigger, Tabs } from '@/components/ui/Tabs';
+import { Segmented } from '@/components/ui/Segmented';
 import { useMoney } from '@/hooks/useMoney';
 import { cn } from '@/lib/cn';
 
@@ -36,12 +36,12 @@ function Stat({ label, value, tone }) {
 
 function QuantityCell({ row }) {
   const { quantity } = row.values;
-  if (quantity === null) return <span className="text-fg-faint">—</span>;
+  if (quantity === null) return <span className="text-fg-muted">—</span>;
   if (row.action === 'update' && row.currentStock !== null && row.currentStock !== quantity) {
     return (
       <span className="inline-flex items-center gap-1 tabular-nums">
         <span className="text-fg-muted">{row.currentStock}</span>
-        <ArrowRight size={12} strokeWidth={1.75} aria-label="becomes" className="text-fg-faint" />
+        <ArrowRight size={12} strokeWidth={1.75} aria-label="becomes" className="text-fg-muted" />
         {quantity}
       </span>
     );
@@ -51,7 +51,7 @@ function QuantityCell({ row }) {
 
 function Notes({ row }) {
   if (!row.errors.length && !row.warnings.length && !row.reasons.length) {
-    return <span className="text-fg-faint">—</span>;
+    return <span className="text-fg-muted">—</span>;
   }
   return (
     <ul className="flex flex-col gap-0.5 text-sm">
@@ -113,22 +113,24 @@ export function PreviewStep({ preview, quantityMode, onBack, onImport, pending, 
         </Alert>
       )}
 
-      <Tabs
+      <Segmented
+        aria-label="Show rows"
         value={filter}
         onValueChange={(v) => {
           setFilter(v);
           setPage(1);
         }}
-      >
-        <SegmentedList aria-label="Show rows">
-          {FILTERS.map((f) => (
-            <SegmentedTrigger key={f.value} value={f.value}>
+        options={FILTERS.map((f) => ({
+          value: f.value,
+          label: f.label,
+          content: (
+            <>
               {f.label}
               <span className="ml-1.5 text-fg-muted tabular-nums">{counts[f.value]}</span>
-            </SegmentedTrigger>
-          ))}
-        </SegmentedList>
-      </Tabs>
+            </>
+          ),
+        }))}
+      />
 
       <TableContainer className="max-h-[calc(100dvh-24rem)] min-h-40">
         <Table aria-label="Import preview">
@@ -168,7 +170,7 @@ export function PreviewStep({ preview, quantityMode, onBack, onImport, pending, 
                   <TD>
                     <div className="flex min-w-0 flex-col">
                       <span className="truncate">
-                        {v.name || <span className="text-fg-faint">No name</span>}
+                        {v.name || <span className="text-fg-muted">No name</span>}
                       </span>
                       <span className="truncate font-mono text-xs text-fg-muted">
                         {v.sku ?? '—'}

@@ -6,7 +6,7 @@ import { Dialog, DialogBody, DialogContent, DialogFooter } from '@/components/ui
 import { Field } from '@/components/ui/Field';
 import { InputGroup } from '@/components/ui/Input';
 import { MoneyInput } from '@/components/ui/MoneyInput';
-import { SegmentedList, SegmentedTrigger, Tabs } from '@/components/ui/Tabs';
+import { Segmented } from '@/components/ui/Segmented';
 import { useMoney } from '@/hooks/useMoney';
 import { cn } from '@/lib/cn';
 
@@ -57,18 +57,19 @@ function DiscountForm({ target, onApply, onClose }) {
   return (
     <form onSubmit={submit} noValidate>
       <DialogBody className="flex flex-col gap-4">
-        <Tabs
+        <Segmented
+          aria-label="Discount type"
+          className="self-start"
           value={draft.type}
           onValueChange={(type) => {
             setDraft({ type, text: '' });
             setTouched(false);
           }}
-        >
-          <SegmentedList aria-label="Discount type">
-            <SegmentedTrigger value="percent">Percent</SegmentedTrigger>
-            <SegmentedTrigger value="amount">Amount</SegmentedTrigger>
-          </SegmentedList>
-        </Tabs>
+          options={[
+            { value: 'percent', label: 'Percent' },
+            { value: 'amount', label: 'Amount' },
+          ]}
+        />
 
         <Field
           label={draft.type === 'percent' ? 'Percentage off' : 'Amount off'}

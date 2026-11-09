@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { Dialog as D } from 'radix-ui';
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
+import { TooltipProvider } from '@/components/ui/Tooltip';
 import { ChangePasswordDialog } from '@/features/auth/ChangePasswordDialog';
 import { settingsQuery } from '@/features/settings/api';
 import { stockSummaryQuery } from '@/features/stock/api';
@@ -70,74 +71,77 @@ export function AppShell() {
 
   const badges = { lowStock: stockSummary.data?.lowStock ?? 0 };
 
+  // Tooltips only exist inside the app, so their code stays out of the landing page.
   return (
-    <div className="flex h-dvh overflow-hidden">
-      <a
-        href="#main"
-        className="sr-only z-50 rounded-md bg-surface px-3 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
-      >
-        Skip to content
-      </a>
-
-      {!isMobile && (
-        <Sidebar
-          role={user.role}
-          shopName={shopName}
-          collapsed={collapsed}
-          onToggle={() => setSidebarPref(!collapsed)}
-          badges={badges}
-        />
-      )}
-
-      {isMobile && (
-        <D.Root open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
-          <D.Portal>
-            <D.Overlay className="fixed inset-0 z-50 bg-fg/30 data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
-            <D.Content
-              aria-describedby={undefined}
-              className="fixed inset-y-0 left-0 z-50 shadow-dialog data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in"
-            >
-              <D.Title className="sr-only">Navigation</D.Title>
-              <Sidebar
-                role={user.role}
-                shopName={shopName}
-                collapsed={false}
-                badges={badges}
-                onNavigate={() => setMobileNavOpen(false)}
-                className="w-64 bg-surface"
-              />
-            </D.Content>
-          </D.Portal>
-        </D.Root>
-      )}
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        <ServerStatusBanner />
-        <TopBar
-          user={user}
-          onOpenPalette={() => setPaletteOpen(true)}
-          onOpenMenu={isMobile ? () => setMobileNavOpen(true) : undefined}
-          onSignOut={() => logout.mutate()}
-          onChangePassword={() => setPasswordOpen(true)}
-        />
-        <main
-          id="main"
-          tabIndex={-1}
-          className="min-h-0 flex-1 scrollbar-thin overflow-y-auto focus:outline-none"
+    <TooltipProvider delayDuration={300} skipDelayDuration={200}>
+      <div className="flex h-dvh overflow-hidden">
+        <a
+          href="#main"
+          className="sr-only z-50 rounded-md bg-surface px-3 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
         >
-          <Suspense fallback={<PageSkeleton />}>
-            <Outlet />
+          Skip to content
+        </a>
+
+        {!isMobile && (
+          <Sidebar
+            role={user.role}
+            shopName={shopName}
+            collapsed={collapsed}
+            onToggle={() => setSidebarPref(!collapsed)}
+            badges={badges}
+          />
+        )}
+
+        {isMobile && (
+          <D.Root open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
+            <D.Portal>
+              <D.Overlay className="fixed inset-0 z-50 bg-fg/30 data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
+              <D.Content
+                aria-describedby={undefined}
+                className="fixed inset-y-0 left-0 z-50 shadow-dialog data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in"
+              >
+                <D.Title className="sr-only">Navigation</D.Title>
+                <Sidebar
+                  role={user.role}
+                  shopName={shopName}
+                  collapsed={false}
+                  badges={badges}
+                  onNavigate={() => setMobileNavOpen(false)}
+                  className="w-64 bg-surface"
+                />
+              </D.Content>
+            </D.Portal>
+          </D.Root>
+        )}
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          <ServerStatusBanner />
+          <TopBar
+            user={user}
+            onOpenPalette={() => setPaletteOpen(true)}
+            onOpenMenu={isMobile ? () => setMobileNavOpen(true) : undefined}
+            onSignOut={() => logout.mutate()}
+            onChangePassword={() => setPasswordOpen(true)}
+          />
+          <main
+            id="main"
+            tabIndex={-1}
+            className="min-h-0 flex-1 scrollbar-thin overflow-y-auto focus:outline-none"
+          >
+            <Suspense fallback={<PageSkeleton />}>
+              <Outlet />
+            </Suspense>
+          </main>
+        </div>
+
+        <ChangePasswordDialog open={passwordOpen} onOpenChange={setPasswordOpen} user={user} />
+
+        {paletteLoaded && (
+          <Suspense fallback={null}>
+            <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} role={user.role} />
           </Suspense>
-        </main>
+        )}
       </div>
-
-      <ChangePasswordDialog open={passwordOpen} onOpenChange={setPasswordOpen} user={user} />
-
-      {paletteLoaded && (
-        <Suspense fallback={null}>
-          <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} role={user.role} />
-        </Suspense>
-      )}
-    </div>
+    </TooltipProvider>
   );
 }

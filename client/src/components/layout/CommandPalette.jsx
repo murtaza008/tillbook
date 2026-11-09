@@ -101,7 +101,7 @@ export function CommandPalette({ open, onOpenChange, role }) {
                 value={search}
                 onValueChange={setSearch}
                 placeholder="Search pages, products, invoices or customers…"
-                className="h-12 flex-1 bg-transparent text-md outline-none placeholder:text-fg-faint focus-visible:outline-none"
+                className="h-12 flex-1 bg-transparent text-md outline-none placeholder:text-fg-muted focus-visible:outline-none"
               />
               <Kbd>Esc</Kbd>
             </div>

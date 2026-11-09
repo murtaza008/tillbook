@@ -135,7 +135,7 @@ export function MapStep({ parsed, settings, onChange, onBack, onContinue, pendin
                     {samples.length > 0 ? (
                       <span className="truncate font-mono text-sm">{samples.join(' · ')}</span>
                     ) : (
-                      <span className="text-fg-faint">{col === undefined ? '—' : 'Empty'}</span>
+                      <span className="text-fg-muted">{col === undefined ? '—' : 'Empty'}</span>
                     )}
                   </TD>
                 </TR>

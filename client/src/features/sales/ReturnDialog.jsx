@@ -106,7 +106,7 @@ function ReturnForm({ sale, onDone, onClose }) {
                   <span
                     className={cn(
                       'w-20 text-right tabular-nums',
-                      quantity ? 'font-medium' : 'text-fg-faint',
+                      quantity ? 'font-medium' : 'text-fg-muted',
                     )}
                   >
                     {format(quantity ? lineRefund(line, quantity).refund : 0)}

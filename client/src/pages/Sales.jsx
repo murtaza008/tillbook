@@ -83,7 +83,9 @@ export default function SalesPage() {
     {
       accessorKey: 'invoiceNo',
       header: 'Invoice',
-      cell: ({ getValue }) => <span className="font-mono font-medium">{getValue()}</span>,
+      cell: ({ getValue }) => (
+        <span className="font-mono font-medium whitespace-nowrap">{getValue()}</span>
+      ),
     },
     {
       accessorKey: 'createdAt',

@@ -47,7 +47,7 @@ function Value({ field, value }) {
   const { format } = useMoney();
   const text = formatValue(field, value, { money: format, date: formatDateTime });
   const block = typeof value === 'object' && value !== null;
-  if (text === '—') return <span className="text-fg-faint">—</span>;
+  if (text === '—') return <span className="text-fg-muted">—</span>;
   return block ? (
     <pre className="max-h-48 overflow-auto rounded-sm bg-subtle p-2 font-mono text-xs whitespace-pre-wrap">
       {text}
@@ -231,7 +231,7 @@ export default function ActivityPage() {
             {row.original.fields.map(fieldLabel).join(', ')}
           </span>
         ) : (
-          <span className="text-fg-faint">—</span>
+          <span className="text-fg-muted">—</span>
         ),
     },
   ];

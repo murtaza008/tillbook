@@ -13,6 +13,7 @@ import { Spinner } from '@/components/ui/Spinner';
 import { useDemoLogin, useLogin } from '@/features/auth/api';
 import { applyServerErrors } from '@/lib/forms';
 import { cn } from '@/lib/cn';
+import { PageTitle } from '@/components/ui/PageTitle';
 
 const DEMO_ROLES = [
   {
@@ -141,6 +142,7 @@ export default function LoginPage() {
 
         <div className="mx-auto flex w-full max-w-[380px] flex-1 flex-col justify-center gap-7 py-10">
           <div className="flex flex-col gap-1.5">
+            <PageTitle>Sign in</PageTitle>
             <h1 className="text-xl font-semibold">Sign in</h1>
             <p className="text-fg-secondary">
               Use your shop account, or look around with a demo account.

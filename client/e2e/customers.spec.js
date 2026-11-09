@@ -86,7 +86,7 @@ test('staff can’t delete; admins delete with undo and restore', async ({ page 
   await page.getByRole('row', { name: 'Open Hana Kobayashi' }).click();
   await expect(page.getByRole('button', { name: 'Delete' })).toHaveCount(0);
 
-  await page.getByRole('button', { name: /^Account menu for/ }).click();
+  await page.getByRole('button', { name: /account menu$/ }).click();
   await page.getByRole('menuitem', { name: 'Sign out' }).click();
   await signInAsDemo(page, 'admin');
   await page.goto('/customers');

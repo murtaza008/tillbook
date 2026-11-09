@@ -127,7 +127,7 @@ export function CustomerPicker({ value, onChange }) {
         <Button variant="secondary" className="h-10 w-full justify-start text-fg-secondary">
           <UserPlus strokeWidth={1.75} />
           Add a customer
-          <span className="ml-auto text-sm font-normal text-fg-faint">Optional</span>
+          <span className="ml-auto text-sm font-normal text-fg-muted">Optional</span>
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-(--radix-popover-trigger-width) min-w-72 p-0" align="start">
@@ -148,7 +148,7 @@ export function CustomerPicker({ value, onChange }) {
                 onValueChange={setTerm}
                 placeholder="Search by name or phone"
                 aria-label="Search customers"
-                className="h-10 w-full bg-transparent pr-9 pl-9 outline-none placeholder:text-fg-faint"
+                className="h-10 w-full bg-transparent pr-9 pl-9 outline-none placeholder:text-fg-muted"
               />
               {results.isFetching && (
                 <Spinner className="absolute top-1/2 right-3 size-3.5 -translate-y-1/2 text-fg-muted" />

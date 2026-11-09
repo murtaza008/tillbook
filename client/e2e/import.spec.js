@@ -39,7 +39,7 @@ test('import preview flags a duplicate SKU and imports the rest', async ({ page 
     page.getByText(/new categories will be created: E2E Cables, E2E Chargers/),
   ).toBeVisible();
 
-  await page.getByRole('tab', { name: /New/ }).click();
+  await page.getByRole('radio', { name: /New/ }).click();
   await expect(preview.getByRole('row')).toHaveCount(3); // header + 2
   await expect(preview).toContainText('0012345678905');
 

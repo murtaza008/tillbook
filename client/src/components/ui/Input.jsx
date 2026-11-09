@@ -3,7 +3,7 @@ import { useFieldProps } from './field-context';
 
 export const inputBase = [
   'h-8 w-full min-w-0 rounded-md border border-border-strong bg-surface px-2.5 text-base text-fg',
-  'placeholder:text-fg-faint',
+  'placeholder:text-fg-muted',
   'transition-[border-color,box-shadow] duration-150 ease-out',
   'hover:border-fg-faint',
   'focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/20 focus-visible:outline-none',

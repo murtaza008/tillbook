@@ -12,7 +12,8 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { SearchInput } from '@/components/ui/SearchInput';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Table, TableContainer, TBody, TD, TH, THead, TR } from '@/components/ui/Table';
-import { SegmentedList, SegmentedTrigger, Tabs, TabsList, TabsTrigger } from '@/components/ui/Tabs';
+import { Segmented } from '@/components/ui/Segmented';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { browserTimeZone, productReportQuery, salesReportQuery } from '@/features/reports/api';
 import { ChartLegend } from '@/features/reports/ChartLegend';
 import { periodLabel } from '@/features/reports/chart-utils';
@@ -67,12 +68,15 @@ function SalesView({ report, unit, onUnit }) {
         <CardHeader
           title="Net sales and profit"
           actions={
-            <Tabs value={unit} onValueChange={onUnit}>
-              <SegmentedList aria-label="Group by">
-                <SegmentedTrigger value="day">By day</SegmentedTrigger>
-                <SegmentedTrigger value="month">By month</SegmentedTrigger>
-              </SegmentedList>
-            </Tabs>
+            <Segmented
+              aria-label="Group by"
+              value={unit}
+              onValueChange={onUnit}
+              options={[
+                { value: 'day', label: 'By day' },
+                { value: 'month', label: 'By month' },
+              ]}
+            />
           }
         />
         <div className="flex flex-col gap-3 p-4">
@@ -83,7 +87,13 @@ function SalesView({ report, unit, onUnit }) {
         </div>
       </Card>
 
-      <TableContainer className="max-h-[70vh]">
+      {/* Scrolls on its own, so it takes keyboard focus for scrolling. */}
+      <TableContainer
+        className="max-h-[70vh]"
+        tabIndex={0}
+        role="region"
+        aria-label={unit === 'month' ? 'Sales by month, scrollable' : 'Sales by day, scrollable'}
+      >
         <Table aria-label={unit === 'month' ? 'Sales by month' : 'Sales by day'}>
           <THead>
             <tr>
@@ -103,7 +113,7 @@ function SalesView({ report, unit, onUnit }) {
             {rows.map((r) => (
               <TR
                 key={r.period}
-                className={r.sales === 0 && r.returnCount === 0 ? 'text-fg-faint' : undefined}
+                className={r.sales === 0 && r.returnCount === 0 ? 'text-fg-muted' : undefined}
               >
                 <TD className="whitespace-nowrap">{periodLabel(r.period, true)}</TD>
                 <TD numeric>{r.sales}</TD>
@@ -232,7 +242,12 @@ function ProductsView({ report, sort, onSort, search, onSearch }) {
         aria-label="Filter products"
         delay={100}
       />
-      <TableContainer className="max-h-[70vh]">
+      <TableContainer
+        className="max-h-[70vh]"
+        tabIndex={0}
+        role="region"
+        aria-label="Product performance, scrollable"
+      >
         <Table aria-label="Product performance">
           <THead>
             <tr>
@@ -271,7 +286,7 @@ function ProductsView({ report, sort, onSort, search, onSearch }) {
                 <TD numeric className="font-medium">
                   {r.quantity}
                 </TD>
-                <TD numeric className={r.returned ? 'text-warning' : 'text-fg-faint'}>
+                <TD numeric className={r.returned ? 'text-warning' : 'text-fg-muted'}>
                   {r.returned || '—'}
                 </TD>
                 <TD numeric className="font-medium">
@@ -377,70 +392,72 @@ export default function ReportsPage() {
         }
       />
 
-      <div className="flex flex-col gap-4">
-        <Tabs
-          value={view}
-          onValueChange={(next) =>
-            setSearch(
-              (prev) => {
-                const p = new URLSearchParams(prev);
-                if (next === 'sales') p.delete('view');
-                else p.set('view', next);
-                return p;
-              },
-              { replace: true },
-            )
-          }
-        >
-          <TabsList>
-            <TabsTrigger value="sales">Sales</TabsTrigger>
-            <TabsTrigger value="products">Products</TabsTrigger>
-          </TabsList>
-        </Tabs>
+      <Tabs
+        className="flex flex-col gap-4"
+        value={view}
+        onValueChange={(next) =>
+          setSearch(
+            (prev) => {
+              const p = new URLSearchParams(prev);
+              if (next === 'sales') p.delete('view');
+              else p.set('view', next);
+              return p;
+            },
+            { replace: true },
+          )
+        }
+      >
+        <TabsList>
+          <TabsTrigger value="sales">Sales</TabsTrigger>
+          <TabsTrigger value="products">Products</TabsTrigger>
+        </TabsList>
 
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <DateRangeFilter
-            value={params}
-            onChange={setParams}
-            defaultRange="30d"
-            allowAll={false}
-          />
-          <span className="text-sm text-fg-muted">
-            {period} · {tz.replace(/_/g, ' ')}
-          </span>
-        </div>
+        {/* The open tab's panel: filters, then the report. */}
+        <TabsContent value={view} className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <DateRangeFilter
+              value={params}
+              onChange={setParams}
+              defaultRange="30d"
+              allowAll={false}
+            />
+            <span className="text-sm text-fg-muted">
+              {period} · {tz.replace(/_/g, ' ')}
+            </span>
+          </div>
 
-        {active.isError && !active.data ? (
-          <Alert title="The report couldn’t be loaded">
-            {active.error.message}{' '}
-            <Button variant="link" onClick={() => active.refetch()}>
-              Try again
-            </Button>
-          </Alert>
-        ) : !active.data ? (
-          <TableSkeleton />
-        ) : empty ? (
-          <EmptyState
-            icon={ChartColumn}
-            title="Nothing sold in this period"
-            description="Choose a longer period, or make a sale at the till."
-          />
-        ) : view === 'sales' ? (
-          <SalesView
-            report={active.data}
-            unit={unit}
-            onUnit={(u) => setParams({ unit: u === 'day' ? '' : u })}
-          />
-        ) : (
-          <ProductsView
-            report={active.data}
-            sort={params.sort}
-            onSort={(sort) => setParams({ sort })}
-            search={params.filter}
-            onSearch={(filter) => setParams({ filter })}
-          />
-        )}
-      </div>
+          {active.isError && !active.data ? (
+            <Alert title="The report couldn’t be loaded">
+              {active.error.message}{' '}
+              <Button variant="link" onClick={() => active.refetch()}>
+                Try again
+              </Button>
+            </Alert>
+          ) : !active.data ? (
+            <TableSkeleton />
+          ) : empty ? (
+            <EmptyState
+              icon={ChartColumn}
+              title="Nothing sold in this period"
+              description="Choose a longer period, or make a sale at the till."
+            />
+          ) : view === 'sales' ? (
+            <SalesView
+              report={active.data}
+              unit={unit}
+              onUnit={(u) => setParams({ unit: u === 'day' ? '' : u })}
+            />
+          ) : (
+            <ProductsView
+              report={active.data}
+              sort={params.sort}
+              onSort={(sort) => setParams({ sort })}
+              search={params.filter}
+              onSearch={(filter) => setParams({ filter })}
+            />
+          )}
+        </TabsContent>
+      </Tabs>
     </Page>
   );
 }

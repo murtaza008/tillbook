@@ -25,17 +25,11 @@ import { Field } from '@/components/ui/Field';
 import { Input, InputGroup } from '@/components/ui/Input';
 import { Kbd } from '@/components/ui/Kbd';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { Segmented } from '@/components/ui/Segmented';
 import { Select } from '@/components/ui/Select';
 import { Skeleton, SkeletonText } from '@/components/ui/Skeleton';
 import { Table, TableContainer, TBody, TD, TH, THead, TR } from '@/components/ui/Table';
-import {
-  SegmentedList,
-  SegmentedTrigger,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from '@/components/ui/Tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { toast } from '@/components/ui/Toast';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { formatMoney } from '@tillbook/shared/money';
@@ -59,6 +53,7 @@ function Section({ title, children }) {
 export default function UiPreview() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [period, setPeriod] = useState('30d');
 
   return (
     <Page className="flex flex-col gap-4">
@@ -222,12 +217,15 @@ export default function UiPreview() {
             Sales tab
           </TabsContent>
         </Tabs>
-        <Tabs defaultValue="30d">
-          <SegmentedList>
-            <SegmentedTrigger value="30d">30 days</SegmentedTrigger>
-            <SegmentedTrigger value="12m">12 months</SegmentedTrigger>
-          </SegmentedList>
-        </Tabs>
+        <Segmented
+          aria-label="Period"
+          value={period}
+          onValueChange={setPeriod}
+          options={[
+            { value: '30d', label: '30 days' },
+            { value: '12m', label: '12 months' },
+          ]}
+        />
       </Section>
 
       <Card>

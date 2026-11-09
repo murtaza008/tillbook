@@ -24,6 +24,7 @@ import { toApiQuery, useListParams } from '@/hooks/useListParams';
 import { useMoney } from '@/hooks/useMoney';
 import { cn } from '@/lib/cn';
 import { formatDate, formatDateTime, formatRelative } from '@/lib/format';
+import { PageTitle } from '@/components/ui/PageTitle';
 
 function Stat({ label, children, sub }) {
   return (
@@ -61,7 +62,9 @@ function PurchaseHistory({ customerId }) {
     {
       accessorKey: 'invoiceNo',
       header: 'Invoice',
-      cell: ({ getValue }) => <span className="font-mono font-medium">{getValue()}</span>,
+      cell: ({ getValue }) => (
+        <span className="font-mono font-medium whitespace-nowrap">{getValue()}</span>
+      ),
     },
     {
       accessorKey: 'createdAt',
@@ -194,6 +197,7 @@ export default function CustomerDetailPage() {
         </Link>
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
           <div className="flex min-w-0 flex-col gap-1">
+            <PageTitle>{c.name}</PageTitle>
             <h1 className="flex items-center gap-3 text-xl font-semibold">
               <span className="truncate">{c.name}</span>
               {deleted && <Badge>Deleted</Badge>}

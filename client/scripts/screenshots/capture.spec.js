@@ -77,7 +77,7 @@ test('landing page screenshots', async ({ page, baseURL }) => {
   const page2 = await (await api.get('/api/v1/products?limit=100&page=2')).json();
   const products = [...page1.data, ...page2.data];
   const pick = (name) => products.find((p) => p.name === name);
-  await page.getByRole('button', { name: /^Account menu for/ }).click();
+  await page.getByRole('button', { name: /account menu$/ }).click();
   await page.getByRole('menuitem', { name: 'Sign out' }).click();
   await signIn(page, 'staff');
   for (const name of [
