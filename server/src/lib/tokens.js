@@ -21,10 +21,10 @@ export function verifyAccessToken(token) {
 }
 
 /**
- * A one-minute ticket for the Socket.IO handshake. In production the client and API sit on
- * different hosts and websockets can't go through the client's /api rewrite, so the socket
- * connects to the API directly, where the cookie isn't sent. The client gets a ticket
- * through the rewrite (cookie-authenticated) and hands it over in the handshake instead.
+ * A one-minute ticket for the Socket.IO handshake. When the app and a Socket.IO API sit on
+ * different hosts (the app proxying /api, which can't carry websockets), the socket connects
+ * to the API directly, where the cookie isn't sent. The client gets a ticket through /api
+ * (cookie-authenticated) and hands it over in the handshake instead.
  */
 export function signRealtimeTicket(user) {
   return jwt.sign({ role: user.role }, env.JWT_ACCESS_SECRET, {

@@ -41,9 +41,9 @@ const schema = z.object({
   // "none" is needed only if the client and API live on different sites.
   COOKIE_SAMESITE: z.enum(['lax', 'strict', 'none']).default('lax'),
   COOKIE_SECURE: bool(isProd),
-  // Proxies in front of the API whose X-Forwarded-For entries are trusted. 1 = the host's
-  // load balancer (Render, Railway). 2 = client on Vercel with /api rewritten to the API,
-  // so the visitor's IP (not Vercel's) is used for rate limits.
+  // Proxies in front of the API whose X-Forwarded-For entries are trusted, so rate limits
+  // see each visitor's IP. 1 = the platform's own edge (Vercel, Render, Railway). 2 = another
+  // proxy in front of that, e.g. a separate front-end host rewriting /api to the API.
   TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(1),
   AUTH_RATE_LIMIT: z.coerce
     .number()
@@ -54,8 +54,14 @@ const schema = z.object({
   // Public demo: enables "Try as Admin/Staff" and creates the demo accounts on start.
   DEMO_MODE: bool(false),
   DEMO_PASSWORD: z.string().min(8).default('tillbook-demo'),
-  // Secret for POST /api/v1/demo/reset (the daily GitHub Action sends it). Unset: no reset.
+  // Secret for POST /api/v1/demo/reset (header X-Demo-Reset-Key). Unset: see CRON_SECRET.
   DEMO_RESET_KEY: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z.string().min(24, 'Use at least 24 characters').optional(),
+  ),
+  // Vercel Cron sends this as "Authorization: Bearer …" to GET /demo/reset. Used as the
+  // reset key when DEMO_RESET_KEY isn't set, so a Vercel deploy needs only this one.
+  CRON_SECRET: z.preprocess(
     (v) => (v === '' ? undefined : v),
     z.string().min(24, 'Use at least 24 characters').optional(),
   ),

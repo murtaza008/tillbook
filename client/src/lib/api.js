@@ -13,8 +13,9 @@ export class ApiError extends Error {
   }
 
   /**
-   * True when the API could not be reached: offline, CORS, or a proxy in front of it
-   * answering for it while it wakes up (the API itself never sends 502-504).
+   * True when the API could not be reached: offline, CORS, a proxy answering for it while
+   * it wakes up, or the API's plain-text 503 while it can't reach its database. The API's
+   * own errors are JSON with an `error` object, so they never count.
    */
   get isNetwork() {
     return this.code === 'NETWORK_ERROR';

@@ -27,7 +27,18 @@ for (const signal of ['SIGINT', 'SIGTERM']) {
 }
 
 // env.js reads process.env on import, so load the app only now.
-await import('../src/index.js');
+if (process.env.E2E_RUNTIME === 'vercel') {
+  // The Vercel Function entry (api/index.js) behind a plain HTTP server: no Socket.IO, the
+  // database connects on the first request, and live updates go through the event log.
+  const http = await import('node:http');
+  const { default: handler } = await import('../../api/index.js');
+  const port = Number(process.env.PORT);
+  await new Promise((resolve) => http.createServer(handler).listen(port, resolve));
+  await fetch(`http://localhost:${port}/api/v1/health`); // connect now, like a warm instance
+  console.log(`Vercel-style API listening on http://localhost:${port}`);
+} else {
+  await import('../src/index.js');
+}
 
 // E2E_SEED=1 starts with the demo shop loaded (used to take the landing page screenshots).
 if (process.env.E2E_SEED === '1') {

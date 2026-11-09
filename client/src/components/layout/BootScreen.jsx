@@ -3,7 +3,7 @@ import { Spinner } from '@/components/ui/Spinner';
 
 /**
  * First paint while the session is checked. Stays blank-calm for a moment, then explains
- * a slow start instead of showing an error (free hosting sleeps when idle).
+ * a slow start instead of showing an error (a serverless cold start, a waking free host).
  */
 export function BootScreen() {
   const [stage, setStage] = useState(0);
@@ -26,7 +26,7 @@ export function BootScreen() {
           </span>
           {stage === 2 && (
             <p className="text-sm text-fg-muted">
-              The demo server sleeps when nobody is using it. Waking it up can take up to a minute.
+              The server is starting up. This usually takes a few seconds.
             </p>
           )}
         </div>

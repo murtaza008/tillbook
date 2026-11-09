@@ -20,3 +20,6 @@ client/playwright/.cache/
 # Server uploads (logos, product images)
 server/uploads/
 sample-invoice*.pdf
+
+# Vercel CLI
+.vercel

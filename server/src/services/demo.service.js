@@ -14,6 +14,7 @@ import { Category } from '#src/models/Category.js';
 import { Counter } from '#src/models/Counter.js';
 import { Customer } from '#src/models/Customer.js';
 import { Import } from '#src/models/Import.js';
+import { LiveEvent } from '#src/models/LiveEvent.js';
 import { PriceChange } from '#src/models/PriceChange.js';
 import { Product } from '#src/models/Product.js';
 import { Return } from '#src/models/Return.js';
@@ -163,7 +164,7 @@ export async function resetDemo({ now = new Date() } = {}) {
     passwordHash: u.isDemo ? demoHash : lockedHash,
   }));
 
-  const wipe = [...Object.values(SNAPSHOT_COLLECTIONS), Counter, Session, Import];
+  const wipe = [...Object.values(SNAPSHOT_COLLECTIONS), Counter, Session, Import, LiveEvent];
   for (const model of wipe) await model.collection.deleteMany({});
   for (const [name, model] of Object.entries(SNAPSHOT_COLLECTIONS)) {
     const docs = collections[name];

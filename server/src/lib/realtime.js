@@ -5,14 +5,36 @@ import { ACCESS_COOKIE } from '#src/lib/cookies.js';
 import { logger } from '#src/lib/logger.js';
 import { verifyRealtimeTicket } from '#src/lib/tokens.js';
 import { authenticate } from '#src/middleware/auth.js';
+import { LiveEvent } from '#src/models/LiveEvent.js';
 import { Product } from '#src/models/Product.js';
 
 /**
- * Live updates over Socket.IO. Connections are authenticated by the same session as the API
- * (its cookie, or a one-minute ticket the cookie paid for). Events carry only what every role may see (ids, invoice numbers,
- * totals, stock levels), never cost or profit; screens refetch what they need.
+ * Live updates. Two transports carry the same events:
+ * - Socket.IO, when the API runs as a long-lived server (local, Render). Connections are
+ *   authenticated by the API session: its cookie, or a one-minute ticket the cookie paid for.
+ * - An event log that clients poll (GET /realtime/events), when the API runs as serverless
+ *   functions that can't hold a websocket (Vercel). Turned on by the function entry point.
+ * Events carry only what every role may see (ids, invoice numbers, totals, stock levels),
+ * never cost or profit; screens refetch what they need.
  */
 let io = null;
+let eventLog = false;
+// Work that finishes after the response is sent. A serverless platform may freeze the
+// function once it has answered, so it is told to wait (Vercel's waitUntil).
+let keepAlive = () => {};
+
+export function enableEventLog({ waitUntil } = {}) {
+  eventLog = true;
+  if (waitUntil) keepAlive = waitUntil;
+}
+
+export function disableEventLog() {
+  eventLog = false;
+  keepAlive = () => {};
+}
+
+/** How clients should listen: 'socket', 'poll' or 'off' (scripts, tests). */
+export const realtimeMode = () => (io ? 'socket' : eventLog ? 'poll' : 'off');
 
 function readCookie(header, name) {
   for (const part of (header ?? '').split(';')) {
@@ -56,20 +78,31 @@ export function closeRealtime() {
 /** Send an event to everyone signed in. A no-op when realtime isn't running (tests, scripts). */
 export function broadcast(event, payload) {
   io?.emit(event, payload);
+  if (eventLog) {
+    keepAlive(
+      LiveEvent.create({ type: event, payload }).catch((err) =>
+        logger.warn({ err, event }, 'Could not record live event'),
+      ),
+    );
+  }
 }
 
 /**
  * Tell every till the new stock levels of these products. Called after the transaction
  * commits, so clients never see a level that was rolled back.
  */
-export async function broadcastStock(productIds) {
-  if (!io || productIds.length === 0) return;
-  const products = await Product.find({ _id: { $in: productIds } })
+export function broadcastStock(productIds) {
+  if (realtimeMode() === 'off' || productIds.length === 0) return Promise.resolve();
+  const work = Product.find({ _id: { $in: productIds } })
     .select('stock')
-    .lean();
-  broadcast(SOCKET_EVENTS.STOCK_UPDATED, {
-    products: products.map((p) => ({ id: String(p._id), stock: p.stock })),
-  });
+    .lean()
+    .then((products) =>
+      broadcast(SOCKET_EVENTS.STOCK_UPDATED, {
+        products: products.map((p) => ({ id: String(p._id), stock: p.stock })),
+      }),
+    );
+  keepAlive(work.catch(() => {}));
+  return work;
 }
 
 /** Something changed many products at once (an import): clients reload their catalogue. */

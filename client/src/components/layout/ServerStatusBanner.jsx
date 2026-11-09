@@ -1,7 +1,7 @@
 import { Spinner } from '@/components/ui/Spinner';
 import { useServerStatus } from '@/hooks/useServerStatus';
 
-/** Calm notice while the API wakes up from a free-hosting cold start. */
+/** Calm notice while the API can't be reached (cold start, network drop). */
 export function ServerStatusBanner() {
   const { online, attempts } = useServerStatus();
   if (online) return null;
@@ -15,7 +15,7 @@ export function ServerStatusBanner() {
       Connecting to server…
       {attempts > 1 && (
         <span className="hidden text-fg-muted sm:inline">
-          The demo server sleeps when idle and can take up to a minute to wake.
+          The server may be starting up, or your connection dropped. Retrying…
         </span>
       )}
     </div>

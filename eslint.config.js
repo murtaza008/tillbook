@@ -33,7 +33,14 @@ export default defineConfig([
     },
   },
   {
-    files: ['server/**/*.js', 'shared/**/*.js', '*.config.js', '**/*.config.js', 'scripts/**/*.js'],
+    files: [
+      'server/**/*.js',
+      'shared/**/*.js',
+      'api/**/*.js',
+      '*.config.js',
+      '**/*.config.js',
+      'scripts/**/*.js',
+    ],
     languageOptions: { globals: globals.node },
   },
   {

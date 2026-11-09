@@ -13,21 +13,34 @@ const sameSecret = (a, b) => {
   return x.length === y.length && crypto.timingSafeEqual(x, y);
 };
 
+const limiter = () =>
+  rateLimit({ windowMs: 60_000, limit: 5, standardHeaders: 'draft-8', legacyHeaders: false });
+
 /**
- * POST /demo/reset with header X-Demo-Reset-Key: put the public demo back to a fresh shop
- * whose history ends today. Only exists when DEMO_MODE is on and DEMO_RESET_KEY is set;
- * otherwise it answers 404 like any unknown route.
+ * Put the public demo back to a fresh shop whose history ends today. Only exists when
+ * DEMO_MODE is on and a reset key is set; otherwise it answers 404 like any unknown route.
  */
-demoRouter.post(
-  '/reset',
-  rateLimit({ windowMs: 60_000, limit: 5, standardHeaders: 'draft-8', legacyHeaders: false }),
-  async (req, res) => {
-    if (!env.DEMO_MODE || !env.DEMO_RESET_KEY) throw notFound(`No route for POST ${req.path}`);
-    if (!sameSecret(req.get('x-demo-reset-key') ?? '', env.DEMO_RESET_KEY)) {
-      throw forbidden('Wrong reset key.');
-    }
+function resetWith(readKey) {
+  return async (req, res) => {
+    const key = env.DEMO_RESET_KEY ?? env.CRON_SECRET;
+    if (!env.DEMO_MODE || !key) throw notFound(`No route for ${req.method} ${req.path}`);
+    if (!sameSecret(readKey(req) ?? '', key)) throw forbidden('Wrong reset key.');
     const result = await resetDemo();
     req.log?.info({ result }, 'Demo data reset');
-    res.json({ data: result });
-  },
+    res.set('Cache-Control', 'no-store').json({ data: result });
+  };
+}
+
+// Any scheduler or script that has the key (e.g. on a host without Vercel Cron).
+demoRouter.post(
+  '/reset',
+  limiter(),
+  resetWith((req) => req.get('x-demo-reset-key')),
+);
+
+// Vercel Cron: GET with "Authorization: Bearer <CRON_SECRET>".
+demoRouter.get(
+  '/reset',
+  limiter(),
+  resetWith((req) => req.get('authorization')?.replace(/^Bearer /, '')),
 );

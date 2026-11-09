@@ -23,7 +23,8 @@ export default defineConfig({
       url: `http://localhost:${API_PORT}/api/v1/health`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
-      env: { E2E_API_PORT: String(API_PORT) },
+      // E2E_RUNTIME=vercel runs the API as the Vercel Function (polling instead of Socket.IO).
+      env: { E2E_API_PORT: String(API_PORT), E2E_RUNTIME: process.env.E2E_RUNTIME ?? '' },
     },
     {
       // Production build served by Vite preview, proxying /api to the API above.

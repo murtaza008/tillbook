@@ -125,3 +125,22 @@ describe('POST /demo/reset', () => {
     expect(res.body.data).toMatchObject({ products: 115, customers: 25 });
   }, 60_000);
 });
+
+describe('GET /demo/reset (Vercel Cron)', () => {
+  const KEY = 'a-very-long-secret-reset-key-for-tests';
+
+  it('needs the key as a bearer token', async () => {
+    await request(app).get('/api/v1/demo/reset').expect(403);
+    await request(app).get('/api/v1/demo/reset').set('Authorization', 'Bearer nope').expect(403);
+    // The POST header is not accepted here.
+    await request(app).get('/api/v1/demo/reset').set('X-Demo-Reset-Key', KEY).expect(403);
+  });
+
+  it('resets with "Authorization: Bearer <key>"', async () => {
+    const res = await request(app)
+      .get('/api/v1/demo/reset')
+      .set('Authorization', `Bearer ${KEY}`)
+      .expect(200);
+    expect(res.body.data).toMatchObject({ products: 115, customers: 25 });
+  }, 60_000);
+});

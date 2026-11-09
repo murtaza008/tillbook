@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
+import { realtimeMode } from '#src/lib/realtime.js';
 
 export const healthRouter = Router();
 
@@ -10,5 +11,7 @@ healthRouter.get('/', (_req, res) => {
     status: 'ok',
     db,
     uptime: Math.round(process.uptime()),
+    // How the client should listen for live updates: 'socket' or 'poll'.
+    realtime: realtimeMode(),
   });
 });

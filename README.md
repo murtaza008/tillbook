@@ -9,7 +9,7 @@ Tillbook is inventory and point of sale for small retail shops: a fast, keyboard
 | Admin        | `admin@demo.tillbook.app` | `tillbook-demo` |
 | Staff        | `staff@demo.tillbook.app` | `tillbook-demo` |
 
-The demo API runs on a free plan that sleeps when idle. The first visit can take up to a minute while it wakes; the app says so instead of failing.
+The app and its API run together on Vercel. After a quiet spell the first request takes a second or two longer while the API starts.
 
 ![Dashboard with today's sales, a 30-day sales and profit chart, payment methods, top products and low stock](client/public/screenshots/dashboard-1600.webp)
 
@@ -58,7 +58,7 @@ The demo API runs on a free plan that sleeps when idle. The first visit can take
 
 **Everywhere**
 
-- Live updates over Socket.IO: a sale on one till updates the dashboard and stock on every other screen
+- Live updates: a sale on one till updates the dashboard and stock on every other screen (Socket.IO on a Node server, short polling on Vercel)
 - Command palette (<kbd>Ctrl</kbd>+<kbd>K</kbd>) to jump to any page, product or invoice
 - WCAG 2.1 AA: checked by an automated accessibility test on every page and dialog; fully usable with the keyboard
 
@@ -71,7 +71,7 @@ The demo API runs on a free plan that sleeps when idle. The first visit can take
 | Data    | MongoDB Atlas (replica set, so multi-document transactions)                                                                                                   |
 | Shared  | `@tillbook/shared`: money maths, sale totals, Zod schemas and constants used by both client and server                                                        |
 | Testing | Vitest, Supertest, mongodb-memory-server, Playwright, axe-core                                                                                                |
-| Hosting | Client on Vercel, API on Render, database on MongoDB Atlas, daily demo reset with GitHub Actions                                                              |
+| Hosting | One Vercel project (static client on the CDN, Express API as a Vercel Function), MongoDB Atlas, daily demo reset with Vercel Cron                             |
 
 Everything is plain JavaScript (ES modules, JSX), with Zod schemas at every boundary.
 
@@ -79,6 +79,8 @@ Everything is plain JavaScript (ES modules, JSX), with Zod schemas at every boun
 
 ```
 tillbook/
+├── api/index.js       Vercel Function entry: runs the Express app from server/
+├── vercel.json        one Vercel project for both: build, function, rewrites, cron
 ├── client/            React app (Vite)
 │   ├── src/pages/     one lazy-loaded chunk per route
 │   ├── src/features/  POS, receipts, sales, stock, reports… (components, API hooks, logic)
@@ -96,12 +98,11 @@ tillbook/
 
 ```mermaid
 flowchart LR
-  B[Browser] -- "pages, /assets" --> V[Vercel]
-  B -- "/api/* (same site, cookies)" --> V
-  V -- "rewrite" --> R[Render: Express API]
-  B -- "websocket + 1-minute ticket" --> R
-  R -- "transactions" --> M[(MongoDB Atlas)]
-  G[GitHub Actions] -- "daily reset" --> R
+  B[Browser] -- "pages, /assets" --> V[Vercel CDN]
+  B -- "/api/* on the same domain" --> F[Vercel Function: Express API]
+  B -. "live events, every 4 s" .-> F
+  F -- "transactions" --> M[(MongoDB Atlas)]
+  C[Vercel Cron] -- "daily demo reset" --> F
 ```
 
 A request goes route → validation (Zod) → `requireAuth` / `requireRole` → service → serializer. Services own all business rules and run every multi-document change in a MongoDB transaction. Serializers decide per role which fields leave the server.
@@ -118,7 +119,7 @@ A request goes route → validation (Zod) → `requireAuth` / `requireRole` → 
 
 **Report definitions.** Net sales = gross − discounts − refunds, excluding tax. Returns count on the day they happen, not on the day of the original sale. Days and months are grouped in the viewer's time zone.
 
-**Live updates across hosts.** The client calls the API through a Vercel rewrite of `/api`, so the auth cookies are first-party (`SameSite=Lax`, `httpOnly`, `Secure`). Websockets can't pass through that rewrite, so Socket.IO connects to the API host directly. To authenticate, the client first gets a one-minute ticket from `POST /api/v1/realtime/ticket` (through the rewrite, so the cookie is sent) and hands it over in the handshake. Events carry ids and totals only, never cost; screens refetch what they show.
+**One deploy, two live-update transports.** The app and the API are one Vercel project on one domain, so the auth cookies are first-party (`SameSite=Lax`, `httpOnly`, `Secure`) and there is no CORS. The API is the same Express app either way: `api/index.js` wraps it as a Vercel Function, and `server/src/index.js` runs it as a normal Node server. Functions can't hold a websocket open, so on Vercel each live event is written to a small `LiveEvent` collection (kept for 10 minutes), and signed-in clients poll `GET /api/v1/realtime/events` every 4 seconds while the tab is visible. On a Node server the same events go over Socket.IO. `/api/v1/health` tells the client which transport to use, and the Socket.IO client is downloaded only when it's needed. Events carry ids and totals only, never cost; screens refetch what they show.
 
 **Auth.** bcrypt password hashes; a 15-minute access token and a 7-day refresh token, both in `httpOnly` cookies. Refresh tokens rotate on every use, and reusing an old one ends that session. Sign-in is rate limited per IP.
 
@@ -144,18 +145,19 @@ In development, Vite proxies `/api` and `/socket.io` to the API, so `client/.env
 
 ## Scripts
 
-| Command                           | What it does                                                            |
-| --------------------------------- | ----------------------------------------------------------------------- |
-| `npm run dev`                     | API and client together with live reload                                |
-| `npm run check`                   | Lint, format check, all unit and API tests, production build            |
-| `npm test`                        | Unit and API tests in every workspace                                   |
-| `npm run test:e2e`                | Playwright end-to-end and accessibility tests (starts its own API)      |
-| `npm run build`                   | Production build of the client                                          |
-| `npm run lint` / `npm run format` | ESLint / Prettier                                                       |
-| `npm run seed -w server -- --yes` | Replace the database with the demo shop                                 |
-| `npm run seed:build -w server`    | Regenerate the demo snapshot by simulating 90 days (about 2 minutes)    |
-| `npm run reconcile -w server`     | Check every product's stock against the ledger (`-- --fix` rebuilds it) |
-| `npm run screenshots -w client`   | Re-capture the landing page and README screenshots                      |
+| Command                               | What it does                                                               |
+| ------------------------------------- | -------------------------------------------------------------------------- |
+| `npm run dev`                         | API and client together with live reload                                   |
+| `npm run check`                       | Lint, format check, all unit and API tests, production build               |
+| `npm test`                            | Unit and API tests in every workspace                                      |
+| `npm run test:e2e`                    | Playwright end-to-end and accessibility tests (starts its own API)         |
+| `E2E_RUNTIME=vercel npm run test:e2e` | The same suite against the Vercel Function entry (live updates by polling) |
+| `npm run build`                       | Production build of the client                                             |
+| `npm run lint` / `npm run format`     | ESLint / Prettier                                                          |
+| `npm run seed -w server -- --yes`     | Replace the database with the demo shop                                    |
+| `npm run seed:build -w server`        | Regenerate the demo snapshot by simulating 90 days (about 2 minutes)       |
+| `npm run reconcile -w server`         | Check every product's stock against the ledger (`-- --fix` rebuilds it)    |
+| `npm run screenshots -w client`       | Re-capture the landing page and README screenshots                         |
 
 ## Testing
 
@@ -164,30 +166,47 @@ In development, Vite proxies `/api` and `/socket.io` to the API, so `client/.env
 - **End to end (Playwright):** staff log in, scan a barcode, check out with cash and see the receipt; an admin processes a return and stock goes back up; the Excel import preview flags a duplicate SKU; plus products, stock, customers, settings, dashboard and reports.
 - **Accessibility:** an axe-core scan of every page, the till and its dialogs, against WCAG 2.1 AA.
 
-CI (GitHub Actions) runs lint, format check, all tests and the build, then the Playwright suite, on every push and pull request.
+CI (GitHub Actions) runs lint, format check, all tests and the build, then the Playwright suite twice: once against the Node server (Socket.IO) and once against the Vercel Function entry (polling). It runs on every push and pull request.
 
 ## Deployment
 
-The client is a static site on **Vercel**, the API runs on **Render**, the data is in **MongoDB Atlas**, and a **GitHub Action** resets the demo every day.
+One **Vercel** project serves everything from one domain: the React build from the CDN and the Express API as a single Vercel Function (`api/index.js`). The data lives in **MongoDB Atlas**, and a **Vercel Cron** job resets the demo every day. `vercel.json` holds all the settings.
 
 1. **Atlas**
    - Create a database user.
-   - Under Network Access, allow `0.0.0.0/0`: Render's free plan has no fixed outbound IP.
+   - Under Network Access, allow `0.0.0.0/0`: Vercel Functions have no fixed outbound IP.
    - Copy the connection string.
-2. **Render (API)**
-   - New → Blueprint, then pick this repo. `render.yaml` sets the build and start commands, the health check and most variables, and generates the JWT secrets and `DEMO_RESET_KEY`.
-   - Enter `MONGODB_URI`, and set `CLIENT_ORIGIN` to the Vercel URL from step 3 (no trailing slash).
-   - The demo uses its own database (`MONGODB_DB=tillbook_demo`) because the daily reset wipes it.
-3. **Vercel (client)**
-   - Import the repo and set Root Directory to `client`. `client/vercel.json` sets the install and build commands, the SPA fallback, caching and security headers.
-   - Set `VITE_SOCKET_URL` to the Render URL, e.g. `https://tillbook-api.onrender.com`. Leave `VITE_API_URL` empty.
-   - Make sure the `/api` rewrite in `client/vercel.json` points at your Render URL.
-4. **GitHub**
-   - Add the repository secrets `DEMO_API_URL` (the Render URL) and `DEMO_RESET_KEY` (copied from Render).
-   - Run the **Reset demo data** workflow once to load the shop. It then runs every day at 10:00 UTC.
+2. **Vercel**
+   - Import the GitHub repo and leave Root Directory as the repository root.
+   - Add these environment variables:
+
+     | Variable                                  | Value                                                                     |
+     | ----------------------------------------- | ------------------------------------------------------------------------- |
+     | `MONGODB_URI`                             | The Atlas connection string                                               |
+     | `MONGODB_DB`                              | `tillbook_demo`: the daily reset wipes it, so keep it apart from dev data |
+     | `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | Two different random strings, 32+ characters each                         |
+     | `DEMO_MODE`                               | `true`                                                                    |
+     | `CRON_SECRET`                             | A random string, 24+ characters: Vercel Cron sends it to the reset        |
+
+   - Under Settings → Functions, set the region closest to your Atlas cluster, e.g. `iad1` for AWS `us-east-1`.
+   - Deploy.
+3. **Load the demo shop once:**
+
+   ```bash
+   curl -H "Authorization: Bearer <CRON_SECRET>" https://<your-app>.vercel.app/api/v1/demo/reset
+   ```
+
+   After that, the cron job resets it every day at 10:00 UTC.
+
+On Vercel:
+
+- The database connects on the first request of each function instance, and the connection is reused after that.
+- Live updates use polling (see [Key decisions](#key-decisions)).
+- Vercel limits request bodies to 4.5 MB, which caps the size of an import file.
+- Rate limits are counted per function instance.
+
+To run the API somewhere else, use `npm start -w server` with the same variables. That's a long-running Node server, so live updates use Socket.IO. If the app is served from a different domain than the API, set `VITE_API_URL` at build time, plus `COOKIE_SAMESITE=none` and `CLIENT_ORIGIN` on the server. If something proxies `/api` to it, set `TRUST_PROXY=2`.
 
 Notes:
 
-- The API trusts two proxy hops (`TRUST_PROXY=2`: Vercel, then Render's load balancer), so rate limits see each visitor's own IP. Request logs include `clientIp`, so you can check this.
-- If you host the client somewhere without an `/api` rewrite, set `VITE_API_URL` to the API URL and `COOKIE_SAMESITE=none` on the server.
 - `npm audit` reports a moderate advisory in `uuid` (v8), pulled in by ExcelJS 4.4.0, the latest release. It affects `v3`/`v5`/`v6` with a caller-supplied buffer. ExcelJS only calls `v4()` without one, so the vulnerable path is never reached. npm `overrides` can't replace it inside this workspace.
