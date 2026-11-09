@@ -12,11 +12,17 @@ export class ApiError extends Error {
     this.details = details;
   }
 
-  /** True when the server could not be reached at all (asleep, offline, CORS). */
+  /**
+   * True when the API could not be reached: offline, CORS, or a proxy in front of it
+   * answering for it while it wakes up (the API itself never sends 502-504).
+   */
   get isNetwork() {
-    return this.status === 0;
+    return this.code === 'NETWORK_ERROR';
   }
 }
+
+const GATEWAY_STATUSES = new Set([502, 503, 504]);
+const NETWORK_MESSAGE = 'Cannot reach the server. Check your connection and try again.';
 
 function buildUrl(path, query) {
   const url = new URL(`${API_BASE}${path}`, window.location.origin);
@@ -46,11 +52,7 @@ async function send(method, path, { body, query, signal, headers, blob = false }
     });
   } catch (err) {
     if (err?.name === 'AbortError') throw err;
-    throw new ApiError({
-      status: 0,
-      code: 'NETWORK_ERROR',
-      message: 'Cannot reach the server. Check your connection and try again.',
-    });
+    throw new ApiError({ status: 0, code: 'NETWORK_ERROR', message: NETWORK_MESSAGE });
   }
 
   if (response.status === 204) return null;
@@ -60,6 +62,13 @@ async function send(method, path, { body, query, signal, headers, blob = false }
   const payload = type.includes('application/json') ? await response.json() : null;
 
   if (!response.ok) {
+    if (GATEWAY_STATUSES.has(response.status) && !payload?.error) {
+      throw new ApiError({
+        status: response.status,
+        code: 'NETWORK_ERROR',
+        message: NETWORK_MESSAGE,
+      });
+    }
     const error = payload?.error ?? {};
     throw new ApiError({
       status: response.status,

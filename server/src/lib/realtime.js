@@ -3,12 +3,13 @@ import { SOCKET_EVENTS } from '@tillbook/shared/constants';
 import { env } from '#src/config/env.js';
 import { ACCESS_COOKIE } from '#src/lib/cookies.js';
 import { logger } from '#src/lib/logger.js';
+import { verifyRealtimeTicket } from '#src/lib/tokens.js';
 import { authenticate } from '#src/middleware/auth.js';
 import { Product } from '#src/models/Product.js';
 
 /**
- * Live updates over Socket.IO. Connections are authenticated with the same access-token
- * cookie as the API. Events carry only what every role may see (ids, invoice numbers,
+ * Live updates over Socket.IO. Connections are authenticated by the same session as the API
+ * (its cookie, or a one-minute ticket the cookie paid for). Events carry only what every role may see (ids, invoice numbers,
  * totals, stock levels), never cost or profit; screens refetch what they need.
  */
 let io = null;
@@ -27,8 +28,14 @@ export function attachRealtime(httpServer) {
     serveClient: false,
   });
 
+  // A ticket from POST /realtime/ticket (client and API on different hosts), or the access
+  // cookie itself when the socket shares the API's origin.
   io.use(async (socket, next) => {
-    const user = await authenticate(readCookie(socket.handshake.headers.cookie, ACCESS_COOKIE));
+    const ticket = socket.handshake.auth?.ticket;
+    const user =
+      typeof ticket === 'string'
+        ? await authenticate(ticket, verifyRealtimeTicket)
+        : await authenticate(readCookie(socket.handshake.headers.cookie, ACCESS_COOKIE));
     if (!user) return next(new Error('UNAUTHENTICATED'));
     socket.data.user = user;
     return next();

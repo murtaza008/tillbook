@@ -6,12 +6,13 @@ import { User } from '#src/models/User.js';
 /**
  * Resolve the user from the access-token cookie. The user is re-read on every request so
  * deactivation and role changes apply immediately, not after the token expires.
+ * `verify` lets the realtime handshake check its own ticket type the same way.
  */
-export async function authenticate(token) {
+export async function authenticate(token, verify = verifyAccessToken) {
   if (!token) return null;
   let payload;
   try {
-    payload = verifyAccessToken(token);
+    payload = verify(token);
   } catch {
     return null;
   }

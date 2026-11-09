@@ -5,12 +5,24 @@ import { api } from './api';
 import { queryClient } from './queryClient';
 
 /**
- * Live updates from the server (Socket.IO, same cookie as the API). Events carry ids and
+ * Live updates from the server (Socket.IO, authenticated by the API session). Events carry ids and
  * totals only; screens refresh what they show. The connection state and the last sale are
  * kept in a tiny store so the dashboard can show "Live" and highlight new sales.
  */
 
-const API_ORIGIN = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '');
+// Websockets can't go through a static host's /api rewrite, so in production the socket
+// talks to the API host directly (VITE_SOCKET_URL). Same origin when unset (dev proxy).
+const SOCKET_ORIGIN = (import.meta.env.VITE_SOCKET_URL || import.meta.env.VITE_API_URL || '')
+  .trim()
+  .replace(/\/$/, '');
+
+/** The handshake carries a one-minute ticket, fetched with the session cookie. */
+function fetchTicket(callback) {
+  api.post('/realtime/ticket').then(
+    ({ ticket }) => callback({ ticket }),
+    () => callback({}),
+  );
+}
 
 let state = { status: 'offline', lastSale: null };
 const listeners = new Set();
@@ -55,8 +67,8 @@ function applyStock(payload) {
 }
 
 function createSocket() {
-  const socket = io(API_ORIGIN || undefined, {
-    withCredentials: true,
+  const socket = io(SOCKET_ORIGIN || undefined, {
+    auth: fetchTicket,
     autoConnect: false,
     reconnectionDelay: 2000,
     reconnectionDelayMax: 30_000,

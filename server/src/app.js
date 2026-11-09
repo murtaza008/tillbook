@@ -13,8 +13,8 @@ export function createApp() {
   const app = express();
 
   app.disable('x-powered-by');
-  // Render/Railway sit behind one proxy; needed for secure cookies and rate-limit IPs.
-  app.set('trust proxy', 1);
+  // Needed for secure cookies and per-visitor rate limits. See TRUST_PROXY in config/env.js.
+  app.set('trust proxy', env.TRUST_PROXY);
 
   app.use(helmet());
   app.use(
@@ -32,6 +32,8 @@ export function createApp() {
     pinoHttp({
       logger,
       autoLogging: { ignore: (req) => req.url === '/api/v1/health' },
+      // The visitor's IP as rate limits see it: shows whether TRUST_PROXY is right.
+      customProps: (req) => ({ clientIp: req.ip }),
       customLogLevel: (_req, res, err) =>
         err || res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'warn' : 'info',
     }),

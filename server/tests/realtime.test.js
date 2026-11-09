@@ -64,6 +64,33 @@ describe('realtime', () => {
     expect((await once(forged, 'connect_error')).message).toBe('UNAUTHENTICATED');
   });
 
+  it('accepts a one-minute ticket instead of the cookie, but not an access token', async () => {
+    const cookie = await cookieFor('staff');
+    expect((await fetch(`${url}/api/v1/realtime/ticket`, { method: 'POST' })).status).toBe(401);
+
+    const res = await fetch(`${url}/api/v1/realtime/ticket`, {
+      method: 'POST',
+      headers: { cookie },
+    });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    const { ticket } = await res.json();
+
+    const withTicket = connect(url, { transports: ['websocket'], auth: { ticket } });
+    sockets.push(withTicket);
+    await once(withTicket, 'connect');
+
+    // The access token itself is a different kind of token and is refused as a ticket.
+    const accessToken = cookie.match(/tb_at=([^;]+)/)[1];
+    const misused = connect(url, {
+      transports: ['websocket'],
+      auth: { ticket: accessToken },
+      reconnection: false,
+    });
+    sockets.push(misused);
+    expect((await once(misused, 'connect_error')).message).toBe('UNAUTHENTICATED');
+  });
+
   it('tells every signed-in client about a sale and the new stock, without cost', async () => {
     const staffCookie = await cookieFor('staff');
     const listener = open(await cookieFor('admin'));

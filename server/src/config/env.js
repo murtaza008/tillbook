@@ -41,6 +41,10 @@ const schema = z.object({
   // "none" is needed only if the client and API live on different sites.
   COOKIE_SAMESITE: z.enum(['lax', 'strict', 'none']).default('lax'),
   COOKIE_SECURE: bool(isProd),
+  // Proxies in front of the API whose X-Forwarded-For entries are trusted. 1 = the host's
+  // load balancer (Render, Railway). 2 = client on Vercel with /api rewritten to the API,
+  // so the visitor's IP (not Vercel's) is used for rate limits.
+  TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(1),
   AUTH_RATE_LIMIT: z.coerce
     .number()
     .int()
