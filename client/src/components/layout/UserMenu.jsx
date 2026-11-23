@@ -28,7 +28,7 @@ export function UserMenu({ user, onSignOut, onChangePassword }) {
         >
           <span
             aria-hidden="true"
-            className="grid size-6 place-items-center rounded-full bg-fg text-xs font-medium text-white"
+            className="grid size-6 place-items-center rounded-full bg-inverse text-xs font-medium text-on-inverse"
           >
             {initials(user.name)}
           </span>

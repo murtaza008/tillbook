@@ -36,7 +36,7 @@ function Stepper({ current }) {
             <span
               className={cn(
                 'grid size-5 place-items-center rounded-full border text-xs font-medium tabular-nums',
-                done && 'border-accent bg-accent text-white',
+                done && 'border-accent bg-accent text-on-accent',
                 active && 'border-accent text-accent',
                 !done && !active && 'border-border-strong text-fg-muted',
               )}

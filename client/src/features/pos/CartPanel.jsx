@@ -82,7 +82,7 @@ function CartLine({
       onClick={onSelect}
       className={cn(
         'flex cursor-default flex-col gap-2 px-4 py-3 transition-colors duration-100',
-        selected ? 'bg-subtle shadow-[inset_2px_0_0_var(--color-accent)]' : 'hover:bg-bg',
+        selected ? 'bg-subtle shadow-[inset_2px_0_0_var(--c-accent)]' : 'hover:bg-bg',
       )}
     >
       <div className="flex items-start justify-between gap-3">
@@ -294,7 +294,7 @@ export function CartPanel({
           className="mt-3 h-12 w-full text-md [&>span:first-child]:w-full [&>span:first-child]:justify-between"
         >
           <span>Charge {format(totals.total)}</span>
-          <Kbd className="hidden border-white/30 bg-white/10 text-white shadow-none md:inline-flex">
+          <Kbd className="hidden border-on-accent/30 bg-on-accent/10 text-on-accent shadow-none md:inline-flex">
             F9
           </Kbd>
         </Button>

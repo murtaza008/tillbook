@@ -1,7 +1,18 @@
 import { cn } from '@/lib/cn';
 
-export function Card({ className, ...props }) {
-  return <div className={cn('rounded-lg border border-border bg-surface', className)} {...props} />;
+/** `interactive`: the card lifts a little on hover (for cards that open something). */
+export function Card({ className, interactive = false, ...props }) {
+  return (
+    <div
+      className={cn(
+        'rounded-lg border border-border bg-surface shadow-card',
+        interactive &&
+          'transition-[transform,box-shadow,border-color] duration-300 ease-out-expo hover:-translate-y-0.5 hover:border-border-strong hover:shadow-lift',
+        className,
+      )}
+      {...props}
+    />
+  );
 }
 
 export function CardHeader({ title, description, actions, className }) {

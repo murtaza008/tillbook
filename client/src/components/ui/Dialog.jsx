@@ -11,7 +11,7 @@ export function DialogOverlay({ className, ...props }) {
   return (
     <D.Overlay
       className={cn(
-        'fixed inset-0 z-50 bg-fg/30',
+        'fixed inset-0 z-50 bg-overlay',
         'data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in',
         className,
       )}

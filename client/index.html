@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#FAFAF9" />
+    <meta name="theme-color" content="#F5F6F5" />
     <meta
       name="description"
       content="Tillbook is inventory and point of sale for small retail shops: stock ledger, barcode checkout, receipts, returns and profit reports."
@@ -11,6 +11,23 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Tillbook: inventory and checkout for small shops</title>
     <script>
+      // Theme before the first paint, so a dark-mode visitor never sees a white flash.
+      // Must match lib/theme.js. Printed pages (receipts) are always light: paper.
+      (function () {
+        var pref = 'system';
+        try {
+          pref = localStorage.getItem('tillbook:theme') || 'system';
+        } catch (e) {}
+        var dark =
+          pref === 'dark' ||
+          (pref !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (location.pathname.indexOf('/print/') === 0) dark = false;
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        if (dark) {
+          document.querySelector('meta[name="theme-color"]').content = '#0A0D0C';
+        }
+      })();
+
       // On the landing page, start downloading the main screenshot (the largest thing on
       // screen) straight away instead of after the app's JavaScript has loaded.
       if (location.pathname === '/') {

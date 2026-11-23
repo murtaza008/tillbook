@@ -72,7 +72,7 @@ export function PaymentSplit({ payments }) {
                 role="img"
                 aria-label={`${PAYMENT_METHOD_LABELS[p.method]}: ${formatPercent(share)} of takings, ${p.sales} sales`}
               >
-                <div className="h-full rounded-sm bg-[#8E8781]" style={{ width: `${share}%` }} />
+                <div className="h-full rounded-sm bg-chart-bar" style={{ width: `${share}%` }} />
               </div>
               <span className="text-xs text-fg-muted">
                 {p.sales} {p.sales === 1 ? 'sale' : 'sales'}
@@ -104,7 +104,7 @@ export function RankedProducts({ items, metric, emptyText }) {
             </Link>
             <div className="h-1.5 overflow-hidden rounded-sm bg-subtle" aria-hidden="true">
               <div
-                className="h-full rounded-sm bg-[#8E8781]"
+                className="h-full rounded-sm bg-chart-bar"
                 style={{ width: `${max ? (item[metric] / max) * 100 : 0}%` }}
               />
             </div>

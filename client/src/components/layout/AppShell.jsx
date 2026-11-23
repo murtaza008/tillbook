@@ -42,7 +42,6 @@ export function AppShell() {
   // Low-stock count for the sidebar badge (admins only; the endpoint is admin-only).
   const stockSummary = useQuery({ ...stockSummaryQuery, enabled: user?.role === 'admin' });
   const settings = useQuery(settingsQuery);
-  const shopName = settings.data?.shopName ?? '';
   const logout = useLogout();
   const location = useLocation();
 
@@ -69,8 +68,6 @@ export function AppShell() {
     return <Navigate to={to} replace />;
   }
 
-  const badges = { lowStock: stockSummary.data?.lowStock ?? 0 };
-
   // Tooltips only exist inside the app, so their code stays out of the landing page.
   return (
     <TooltipProvider delayDuration={300} skipDelayDuration={200}>
@@ -85,27 +82,27 @@ export function AppShell() {
         {!isMobile && (
           <Sidebar
             role={user.role}
-            shopName={shopName}
+            shop={settings.data}
             collapsed={collapsed}
             onToggle={() => setSidebarPref(!collapsed)}
-            badges={badges}
+            stock={stockSummary.data}
           />
         )}
 
         {isMobile && (
           <D.Root open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
             <D.Portal>
-              <D.Overlay className="fixed inset-0 z-50 bg-fg/30 data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
+              <D.Overlay className="fixed inset-0 z-50 bg-overlay data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
               <D.Content
                 aria-describedby={undefined}
-                className="fixed inset-y-0 left-0 z-50 shadow-dialog data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in"
+                className="fixed inset-y-0 left-0 z-50 shadow-dialog data-[state=closed]:animate-nav-out data-[state=open]:animate-nav-in"
               >
                 <D.Title className="sr-only">Navigation</D.Title>
                 <Sidebar
                   role={user.role}
-                  shopName={shopName}
+                  shop={settings.data}
                   collapsed={false}
-                  badges={badges}
+                  stock={stockSummary.data}
                   onNavigate={() => setMobileNavOpen(false)}
                   className="w-64 bg-surface"
                 />
@@ -118,6 +115,7 @@ export function AppShell() {
           <ServerStatusBanner />
           <TopBar
             user={user}
+            lowStockCount={stockSummary.data?.lowStock ?? 0}
             onOpenPalette={() => setPaletteOpen(true)}
             onOpenMenu={isMobile ? () => setMobileNavOpen(true) : undefined}
             onSignOut={() => logout.mutate()}

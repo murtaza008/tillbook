@@ -8,7 +8,7 @@ export function Checkbox({ className, ...props }) {
       className={cn(
         'grid size-4 shrink-0 place-items-center rounded-sm border border-border-strong bg-surface',
         'transition-colors duration-150 hover:border-fg-faint',
-        'data-[state=checked]:border-accent data-[state=checked]:bg-accent data-[state=checked]:text-white',
+        'data-[state=checked]:border-accent data-[state=checked]:bg-accent data-[state=checked]:text-on-accent',
         'disabled:cursor-not-allowed disabled:opacity-50',
         className,
       )}

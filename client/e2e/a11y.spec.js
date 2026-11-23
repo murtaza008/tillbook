@@ -62,71 +62,80 @@ async function expectAccessible(page, name) {
 
 const settle = (page) => page.waitForLoadState('networkidle');
 
-test('public pages are accessible', async ({ page }) => {
-  await page.goto('/');
-  await settle(page);
-  await expectAccessible(page, 'landing');
-  await page.goto('/login');
-  await settle(page);
-  await expectAccessible(page, 'login');
-});
+// Every check runs in both themes: each colour token has a light and a dark value.
+for (const theme of ['light', 'dark']) {
+  test.describe(`${theme} theme`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.addInitScript((t) => localStorage.setItem('tillbook:theme', t), theme);
+    });
 
-test('admin pages are accessible', async ({ page }) => {
-  test.setTimeout(180_000);
-  await signInAsDemo(page, 'admin');
-  const pages = [
-    ['/dashboard', 'dashboard'],
-    ['/sales', 'sales'],
-    [`/sales/${ids.sale}`, 'sale detail'],
-    ['/returns', 'returns'],
-    ['/products', 'products'],
-    [`/products?product=${ids.product}`, 'product drawer'],
-    ['/products/import', 'import'],
-    ['/stock', 'stock movements'],
-    ['/stock/receipts', 'stock receipts'],
-    ['/stock/low', 'low stock'],
-    ['/customers', 'customers'],
-    [`/customers/${ids.customer}`, 'customer detail'],
-    ['/reports', 'reports'],
-    ['/reports?view=products', 'product report'],
-    ['/activity', 'activity'],
-    ['/settings', 'shop settings'],
-    ['/settings/users', 'users'],
-  ];
-  for (const [path, name] of pages) {
-    await page.goto(path);
-    await settle(page);
-    await expectAccessible(page, name);
-  }
-});
+    test('public pages are accessible', async ({ page }) => {
+      await page.goto('/');
+      await settle(page);
+      await expectAccessible(page, 'landing');
+      await page.goto('/login');
+      await settle(page);
+      await expectAccessible(page, 'login');
+    });
 
-test('the till and its dialogs are accessible', async ({ page }) => {
-  test.setTimeout(120_000);
-  await signInAsDemo(page, 'staff');
-  await settle(page);
-  await expectAccessible(page, 'pos');
+    test('admin pages are accessible', async ({ page }) => {
+      test.setTimeout(180_000);
+      await signInAsDemo(page, 'admin');
+      const pages = [
+        ['/dashboard', 'dashboard'],
+        ['/sales', 'sales'],
+        [`/sales/${ids.sale}`, 'sale detail'],
+        ['/returns', 'returns'],
+        ['/products', 'products'],
+        [`/products?product=${ids.product}`, 'product drawer'],
+        ['/products/import', 'import'],
+        ['/stock', 'stock movements'],
+        ['/stock/receipts', 'stock receipts'],
+        ['/stock/low', 'low stock'],
+        ['/customers', 'customers'],
+        [`/customers/${ids.customer}`, 'customer detail'],
+        ['/reports', 'reports'],
+        ['/reports?view=products', 'product report'],
+        ['/activity', 'activity'],
+        ['/settings', 'shop settings'],
+        ['/settings/users', 'users'],
+      ];
+      for (const [path, name] of pages) {
+        await page.goto(path);
+        await settle(page);
+        await expectAccessible(page, name);
+      }
+    });
 
-  await page.keyboard.type('5000000000017');
-  await page.keyboard.press('Enter');
-  await page.keyboard.press('F4');
-  await expect(page.getByRole('dialog', { name: 'Discount on this sale' })).toBeVisible();
-  await expectAccessible(page, 'discount dialog');
-  await page.keyboard.press('Escape');
+    test('the till and its dialogs are accessible', async ({ page }) => {
+      test.setTimeout(120_000);
+      await signInAsDemo(page, 'staff');
+      await settle(page);
+      await expectAccessible(page, 'pos');
 
-  await page.keyboard.press('F9');
-  await expect(page.getByRole('dialog', { name: 'Take payment' })).toBeVisible();
-  await expectAccessible(page, 'checkout dialog');
-  await page.getByRole('radio', { name: 'Card' }).click();
-  await page.getByRole('button', { name: 'Complete sale' }).click();
-  await expect(page.getByRole('heading', { name: 'Sale complete' })).toBeVisible();
-  await expectAccessible(page, 'sale complete');
+      await page.keyboard.type('5000000000017');
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('F4');
+      await expect(page.getByRole('dialog', { name: 'Discount on this sale' })).toBeVisible();
+      await expectAccessible(page, 'discount dialog');
+      await page.keyboard.press('Escape');
 
-  await page.goto(`/sales/${ids.sale}`);
-  await page.getByRole('button', { name: 'Return items' }).click();
-  await expect(page.getByRole('dialog', { name: /^Return items from/ })).toBeVisible();
-  await expectAccessible(page, 'return dialog');
+      await page.keyboard.press('F9');
+      await expect(page.getByRole('dialog', { name: 'Take payment' })).toBeVisible();
+      await expectAccessible(page, 'checkout dialog');
+      await page.getByRole('radio', { name: 'Card' }).click();
+      await page.getByRole('button', { name: 'Complete sale' }).click();
+      await expect(page.getByRole('heading', { name: 'Sale complete' })).toBeVisible();
+      await expectAccessible(page, 'sale complete');
 
-  await page.goto(`/print/receipt/${ids.sale}`);
-  await settle(page);
-  await expectAccessible(page, 'receipt');
-});
+      await page.goto(`/sales/${ids.sale}`);
+      await page.getByRole('button', { name: 'Return items' }).click();
+      await expect(page.getByRole('dialog', { name: /^Return items from/ })).toBeVisible();
+      await expectAccessible(page, 'return dialog');
+
+      await page.goto(`/print/receipt/${ids.sale}`);
+      await settle(page);
+      await expectAccessible(page, 'receipt');
+    });
+  });
+}

@@ -11,8 +11,8 @@ import {
 import { useMoney } from '@/hooks/useMoney';
 import { niceTicks, periodLabel, SERIES } from './chart-utils';
 
-const GRID = '#E7E5E4';
-const TICK = { fill: '#78716C', fontSize: 12 };
+const GRID = 'var(--c-border)';
+const TICK = { fill: 'var(--c-fg-muted)', fontSize: 12 };
 
 function ChartTooltip({ active, payload, label }) {
   const { format } = useMoney();
@@ -86,7 +86,7 @@ export default function SalesChart({ data, height = 260 }) {
         />
         <Tooltip
           content={<ChartTooltip />}
-          cursor={{ fill: '#F5F5F4' }}
+          cursor={{ fill: 'var(--c-hover)' }}
           isAnimationActive={false}
         />
         <Bar
@@ -104,7 +104,7 @@ export default function SalesChart({ data, height = 260 }) {
           stroke={SERIES.profit.color}
           strokeWidth={2}
           dot={false}
-          activeDot={{ r: 4, strokeWidth: 2, stroke: '#FFFFFF' }}
+          activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--c-surface)' }}
           isAnimationActive={false}
         />
       </ComposedChart>

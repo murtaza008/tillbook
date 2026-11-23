@@ -11,7 +11,7 @@ export const badgeVariants = cva(
         warning: 'bg-warning-tint text-warning',
         danger: 'bg-danger-tint text-danger',
         outline: 'text-fg-secondary ring-1 ring-border-strong ring-inset',
-        solid: 'bg-fg text-white',
+        solid: 'bg-inverse text-on-inverse',
       },
     },
     defaultVariants: { tone: 'neutral' },

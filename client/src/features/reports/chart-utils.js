@@ -1,10 +1,10 @@
 import { parseDay } from '@/lib/dates';
 
-// Validated pair: neutral stone bars for net sales, the accent line for profit (the one
-// accented line on the chart). Both are money, so they share one axis.
+// Net sales as soft accent bars, profit as a warm line on top; both are CSS variables so
+// they follow the theme. Both are money, so they share one axis.
 export const SERIES = {
-  netSales: { label: 'Net sales', color: '#8E8781' },
-  profit: { label: 'Profit', color: '#1D5C4A' },
+  netSales: { label: 'Net sales', color: 'var(--c-chart-bar)' },
+  profit: { label: 'Profit', color: 'var(--c-chart-line)' },
 };
 
 const dayFmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });

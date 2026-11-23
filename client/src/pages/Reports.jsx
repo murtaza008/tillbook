@@ -306,7 +306,7 @@ function ProductsView({ report, sort, onSort, search, onSearch }) {
                       aria-hidden="true"
                     >
                       <span
-                        className="block h-full rounded-sm bg-[#8E8781]"
+                        className="block h-full rounded-sm bg-chart-bar"
                         style={{ width: `${maxShare ? (r.share / maxShare) * 100 : 0}%` }}
                       />
                     </span>

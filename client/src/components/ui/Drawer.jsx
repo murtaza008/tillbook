@@ -22,7 +22,7 @@ export function DrawerContent({
 }) {
   return (
     <D.Portal>
-      <DialogOverlay className="bg-fg/20" />
+      <DialogOverlay className="bg-overlay" />
       <D.Content
         className={cn(
           'fixed inset-y-0 right-0 z-50 flex w-full flex-col border-l border-border bg-surface shadow-dialog',

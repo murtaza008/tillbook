@@ -45,7 +45,7 @@ export function ProductResults({ items, view, activeIndex, inCart, onAdd, onHove
                 onPointerEnter={() => onHover(index)}
                 className={cn(
                   'flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left transition-colors duration-100',
-                  'hover:bg-subtle data-[active]:bg-subtle data-[active]:shadow-[inset_2px_0_0_var(--color-accent)]',
+                  'hover:bg-subtle data-[active]:bg-subtle data-[active]:shadow-[inset_2px_0_0_var(--c-accent)]',
                   'disabled:cursor-not-allowed disabled:opacity-55',
                   'focus-visible:-outline-offset-2',
                 )}

@@ -172,7 +172,7 @@ export function SaleComplete({ saleId, onNewSale }) {
             <Plus strokeWidth={1.75} />
             New sale
           </span>
-          <Kbd className="hidden border-white/30 bg-white/10 text-white shadow-none md:inline-flex">
+          <Kbd className="hidden border-on-accent/30 bg-on-accent/10 text-on-accent shadow-none md:inline-flex">
             Enter
           </Kbd>
         </Button>

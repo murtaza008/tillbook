@@ -1,7 +1,16 @@
 import { useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Command } from 'cmdk';
-import { CornerDownLeft, Package, ReceiptText, Search, UserRound } from 'lucide-react';
+import {
+  CornerDownLeft,
+  Monitor,
+  Moon,
+  Package,
+  ReceiptText,
+  Search,
+  Sun,
+  UserRound,
+} from 'lucide-react';
 import { Dialog as D } from 'radix-ui';
 import { useNavigate } from 'react-router';
 import { navForRole } from '@/app/navigation';
@@ -11,6 +20,7 @@ import { useMoney } from '@/hooks/useMoney';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { formatDate } from '@/lib/format';
+import { setTheme, useTheme } from '@/lib/theme';
 
 const groupHeading =
   '[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-fg-muted';
@@ -36,6 +46,7 @@ function Item({ icon: Icon, children, hint, onSelect, value, keywords }) {
  */
 export function CommandPalette({ open, onOpenChange, role }) {
   const navigate = useNavigate();
+  const { pref: themePref } = useTheme();
   const pages = navForRole(role);
   const { format } = useMoney();
   const [search, setSearch] = useState('');
@@ -77,13 +88,13 @@ export function CommandPalette({ open, onOpenChange, role }) {
 
   const go = (to) => {
     onOpenChange(false);
-    navigate(to);
+    navigate(to, { viewTransition: true });
   };
 
   return (
     <D.Root open={open} onOpenChange={onOpenChange}>
       <D.Portal>
-        <D.Overlay className="fixed inset-0 z-50 bg-fg/20 data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
+        <D.Overlay className="fixed inset-0 z-50 bg-overlay data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
         <D.Content
           aria-describedby={undefined}
           className={cn(
@@ -178,6 +189,27 @@ export function CommandPalette({ open, onOpenChange, role }) {
                     onSelect={() => go(page.to)}
                   >
                     {page.label}
+                  </Item>
+                ))}
+              </Command.Group>
+              <Command.Group heading="Appearance">
+                {[
+                  ['light', 'Light theme', Sun],
+                  ['dark', 'Dark theme', Moon],
+                  ['system', 'Match system theme', Monitor],
+                ].map(([value, label, icon]) => (
+                  <Item
+                    key={value}
+                    value={`theme ${label}`}
+                    keywords={['theme', 'appearance', 'mode', value]}
+                    icon={icon}
+                    hint={themePref === value ? 'Current' : undefined}
+                    onSelect={() => {
+                      onOpenChange(false);
+                      setTheme(value);
+                    }}
+                  >
+                    {label}
                   </Item>
                 ))}
               </Command.Group>

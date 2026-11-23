@@ -4,7 +4,10 @@ export function Skeleton({ className, ...props }) {
   return (
     <div
       aria-hidden="true"
-      className={cn('animate-shimmer rounded-sm bg-subtle', className)}
+      className={cn(
+        'animate-shimmer rounded-sm bg-subtle bg-[linear-gradient(90deg,transparent_0%,var(--c-hover)_50%,transparent_100%)] bg-size-[200%_100%] bg-no-repeat',
+        className,
+      )}
       {...props}
     />
   );

@@ -18,6 +18,8 @@ export function ReceiptPaper({ label, children }) {
   return (
     <article
       aria-label={label}
+      // Paper is always light, whatever the app theme.
+      data-theme="light"
       className="w-[80mm] bg-white px-[4mm] py-[5mm] font-mono text-[12px] leading-[1.4] text-black"
     >
       {children}

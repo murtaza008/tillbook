@@ -24,7 +24,11 @@ const POLL_MS = 4000;
 // another function instance isn't missed. Ids already seen are skipped.
 const POLL_OVERLAP_MS = 5000;
 
-let state = { status: 'offline', lastSale: null };
+// transport: how events arrive ('socket' | 'poll'). feed: the latest sales and returns seen
+// since the app opened, newest first, for the live activity list in the top bar.
+let state = { status: 'offline', lastSale: null, transport: null, feed: [] };
+const FEED_SIZE = 20;
+const pushFeed = (entry) => ({ feed: [entry, ...state.feed].slice(0, FEED_SIZE) });
 const listeners = new Set();
 const setState = (patch) => {
   state = { ...state, ...patch };
@@ -66,12 +70,23 @@ function applyStock(payload) {
   refresh(['products'], ['stock']);
 }
 
+/**
+ * Whatever happened while not listening (connecting, a dropped network, a sleeping tab) was
+ * missed, so on every (re)connect the screens that show live data reload once.
+ */
+const catchUp = () =>
+  refresh(['pos', 'catalog'], ['stock'], ['products'], ['dashboard'], ['sales'], ['returns']);
+
 const HANDLERS = {
   [SOCKET_EVENTS.SALE_CREATED]: (sale) => {
-    setState({ lastSale: sale });
+    setState({
+      lastSale: sale,
+      ...pushFeed({ kind: 'sale', key: `sale-${sale.id}`, at: sale.createdAt, ...sale }),
+    });
     refresh(['dashboard'], ['sales'], ['customers'], ['reports']);
   },
-  [SOCKET_EVENTS.RETURN_CREATED]: () => {
+  [SOCKET_EVENTS.RETURN_CREATED]: (ret) => {
+    setState(pushFeed({ kind: 'return', key: `return-${ret.id}`, at: ret.createdAt, ...ret }));
     refresh(['dashboard'], ['sales'], ['returns'], ['customers'], ['reports']);
   },
   [SOCKET_EVENTS.STOCK_UPDATED]: applyStock,
@@ -96,7 +111,10 @@ async function startSocket() {
     reconnectionDelayMax: 30_000,
   });
 
-  socket.on('connect', () => setState({ status: 'live' }));
+  socket.on('connect', () => {
+    setState({ status: 'live' });
+    catchUp();
+  });
   socket.on('disconnect', () => setState({ status: 'connecting' }));
   socket.io.on('reconnect_attempt', () => setState({ status: 'connecting' }));
 
@@ -149,6 +167,7 @@ function startPolling() {
       }
       // Ids only matter for the overlap window; keep the set small.
       if (seen.size > 500) [...seen].slice(0, seen.size - 200).forEach((id) => seen.delete(id));
+      if (since === null || state.status !== 'live') catchUp();
       since = new Date(Date.parse(now) - POLL_OVERLAP_MS).toISOString();
       setState({ status: 'live' });
     } catch {
@@ -189,7 +208,11 @@ export function useRealtime(userId) {
 
     queryClient
       .fetchQuery(healthQuery)
-      .then((health) => (health?.realtime === 'poll' ? startPolling() : startSocket()))
+      .then((health) => {
+        const transport = health?.realtime === 'poll' ? 'poll' : 'socket';
+        setState({ transport });
+        return transport === 'poll' ? startPolling() : startSocket();
+      })
       .then((stopTransport) => {
         if (cancelled) stopTransport();
         else stop = stopTransport;
@@ -201,7 +224,7 @@ export function useRealtime(userId) {
     return () => {
       cancelled = true;
       stop?.();
-      setState({ status: 'offline' });
+      setState({ status: 'offline', lastSale: null, feed: [] });
     };
   }, [userId]);
 }
