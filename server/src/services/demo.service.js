@@ -48,6 +48,8 @@ const DAY = 86_400_000;
 // Each loaded history covers between this many and this + 6 days of the snapshot.
 const MIN_DAYS = 97;
 const DATE_FIELDS = ['createdAt', 'updatedAt', 'deletedAt', 'lastLoginAt'];
+// Setup, not history: kept even if their dates land after "now" once moved.
+const ALWAYS_KEEP = new Set(['users', 'settings']);
 
 let cached = null;
 function readSnapshot() {
@@ -86,11 +88,20 @@ const seqOf = (number) => Number(String(number).split('-').pop()) || 0;
 export function prepareSnapshot(snapshot, now = new Date()) {
   const by = shiftFor(snapshot, now);
   const keep = (doc) => !(doc.createdAt instanceof Date) || doc.createdAt <= now;
+  // The shop itself always exists, whatever its dates say: never drop these, just make
+  // sure none of their dates is later than now.
+  const notLaterThanNow = (doc) => {
+    const out = { ...doc };
+    for (const field of DATE_FIELDS) {
+      if (out[field] instanceof Date && out[field] > now) out[field] = new Date(now);
+    }
+    return out;
+  };
   const c = Object.fromEntries(
-    Object.entries(snapshot.collections).map(([name, docs]) => [
-      name,
-      docs.map((d) => shifted(d, by)).filter(keep),
-    ]),
+    Object.entries(snapshot.collections).map(([name, docs]) => {
+      const moved = docs.map((d) => shifted(d, by));
+      return [name, ALWAYS_KEEP.has(name) ? moved.map(notLaterThanNow) : moved.filter(keep)];
+    }),
   );
 
   // Stock is the sum of the kept ledger; prices are the last kept price change.

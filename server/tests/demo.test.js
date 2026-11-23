@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import zlib from 'node:zlib';
+import mongoose from 'mongoose';
 import request from 'supertest';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { env } from '#src/config/env.js';
@@ -8,7 +11,7 @@ import { Return } from '#src/models/Return.js';
 import { Sale } from '#src/models/Sale.js';
 import { StockMovement } from '#src/models/StockMovement.js';
 import { User } from '#src/models/User.js';
-import { resetDemo } from '#src/services/demo.service.js';
+import { prepareSnapshot, resetDemo } from '#src/services/demo.service.js';
 import { reconcileStock } from '#src/services/ledger.service.js';
 import { stockSummary } from '#src/services/stock.service.js';
 import { app, useTestDb } from './helpers.js';
@@ -25,7 +28,13 @@ beforeAll(async () => {
 
 describe('demo reset', () => {
   it('loads a full shop whose history ends now', async () => {
-    expect(result).toMatchObject({ products: 115, customers: 25, categories: 8 });
+    expect(result).toMatchObject({
+      products: 115,
+      customers: 25,
+      categories: 8,
+      settings: 1,
+      users: 3,
+    });
     expect(result.sales).toBeGreaterThan(1500);
     expect(result.shiftDays % 7).toBe(0);
 
@@ -101,6 +110,28 @@ describe('demo reset', () => {
     for (const p of products) {
       expect(p.sellingPrice).toBeGreaterThan(p.buyingPrice);
       expect(p.barcode).toMatch(/^2\d{12}$/);
+    }
+  });
+});
+
+describe('demo snapshot on any day', () => {
+  const snapshot = mongoose.mongo.BSON.EJSON.parse(
+    zlib.gunzipSync(fs.readFileSync(new URL('../seed/demo-snapshot.json.gz', import.meta.url))),
+  );
+
+  it('always keeps the shop settings and demo users, months after it was built', () => {
+    for (let days = 0; days <= 400; days += 23) {
+      const now = new Date(NOW.getTime() + days * 86_400_000);
+      const { collections } = prepareSnapshot(snapshot, now);
+      expect(collections.settings, `settings ${days} days later`).toHaveLength(1);
+      expect(
+        collections.users.filter((u) => u.isDemo),
+        `users ${days} days later`,
+      ).toHaveLength(2);
+      for (const doc of [...collections.settings, ...collections.users]) {
+        expect(doc.createdAt.getTime()).toBeLessThanOrEqual(now.getTime());
+      }
+      expect(collections.sales.length).toBeGreaterThan(1500);
     }
   });
 });
