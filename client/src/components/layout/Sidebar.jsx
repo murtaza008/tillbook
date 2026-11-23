@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { MapPin, PanelLeftClose, PanelLeftOpen, Phone, Store } from 'lucide-react';
 import { NavLink, useLocation } from 'react-router';
 import { navSectionsForRole } from '@/app/navigation';
+import { preloadRoute } from '@/app/preload';
 import { LogoMark } from '@/components/brand/Logo';
 import { HoverCard, HoverCardHeader, HoverCardRows } from '@/components/ui/HoverCard';
 import { Kbd } from '@/components/ui/Kbd';
@@ -44,7 +45,12 @@ function NavItem({ item, collapsed, stock, onNavigate, onHover }) {
   const Icon = item.icon;
   const badgeCount = item.badge === 'lowStock' ? (stock?.lowStock ?? 0) : 0;
   return (
-    <li onPointerEnter={onHover}>
+    <li
+      onPointerEnter={(event) => {
+        onHover(event);
+        preloadRoute(item.to);
+      }}
+    >
       <HoverCard
         side="right"
         align="start"

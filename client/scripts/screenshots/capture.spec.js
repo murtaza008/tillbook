@@ -7,8 +7,8 @@ import sharp from 'sharp';
 const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../public/screenshots');
 const WIDTHS = [800, 1600];
 
-/** Save the current view as screenshots/<name>-800.webp and -1600.webp. */
-async function capture(page, name) {
+/** Save the current view as screenshots/<name>-<theme>-800.webp and -1600.webp. */
+async function capture(page, name, theme) {
   await page.waitForTimeout(600); // let charts and fonts settle
   const png = await page.screenshot({ animations: 'disabled', caret: 'hide' });
   fs.mkdirSync(OUT, { recursive: true });
@@ -16,7 +16,7 @@ async function capture(page, name) {
     await sharp(png)
       .resize({ width })
       .webp({ quality: 78, effort: 6 })
-      .toFile(path.join(OUT, `${name}-${width}.webp`));
+      .toFile(path.join(OUT, `${name}-${theme}-${width}.webp`));
   }
 }
 
@@ -30,7 +30,8 @@ async function signIn(page, role) {
   ).toBeVisible();
 }
 
-test('landing page screenshots', async ({ page, baseURL }) => {
+test('landing page screenshots', async ({ browser, baseURL }) => {
+  test.setTimeout(480_000);
   // The API loads the demo shop after it starts listening: wait until it's there.
   const api = await request.newContext({ baseURL });
   await api.post('/api/v1/auth/demo', { data: { role: 'admin' } });
@@ -40,15 +41,31 @@ test('landing page screenshots', async ({ page, baseURL }) => {
     })
     .toBeGreaterThan(1000);
 
+  // Every screen in both themes: the landing page shows the one matching the visitor's.
+  for (const theme of ['light', 'dark']) {
+    const context = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      deviceScaleFactor: 2,
+      baseURL,
+    });
+    await context.addInitScript((t) => localStorage.setItem('tillbook:theme', t), theme);
+    const page = await context.newPage();
+    await captureAll(page, api, theme);
+    await context.close();
+  }
+  await api.dispose();
+});
+
+async function captureAll(page, api, theme) {
   // Dashboard.
   await signIn(page, 'admin');
   await expect(page.locator('.recharts-bar-rectangle').first()).toBeVisible();
-  await capture(page, 'dashboard');
+  await capture(page, 'dashboard', theme);
 
   // Inventory: the product list.
   await page.goto('/products');
   await expect(page.getByRole('table', { name: 'Products' })).toBeVisible();
-  await capture(page, 'inventory');
+  await capture(page, 'inventory', theme);
 
   // Returns: a partly returned invoice with the return dialog open.
   await page.goto('/sales?status=partially_returned');
@@ -64,13 +81,13 @@ test('landing page screenshots', async ({ page, baseURL }) => {
     .click();
   await dialog.getByRole('combobox', { name: 'Reason' }).click();
   await page.getByRole('option', { name: 'Faulty or damaged' }).click();
-  await capture(page, 'returns');
+  await capture(page, 'returns', theme);
   await page.keyboard.press('Escape');
 
   // Reports.
   await page.goto('/reports');
   await expect(page.getByRole('table', { name: 'Sales by day' })).toBeVisible();
-  await capture(page, 'reports');
+  await capture(page, 'reports', theme);
 
   // POS, as staff: a few popular items in the cart.
   const page1 = await (await api.get('/api/v1/products?limit=100&page=1')).json();
@@ -93,7 +110,5 @@ test('landing page screenshots', async ({ page, baseURL }) => {
   }
   await page.keyboard.press('+');
   await expect(page.getByRole('list', { name: 'Cart items' })).toBeVisible();
-  await capture(page, 'pos');
-
-  await api.dispose();
-});
+  await capture(page, 'pos', theme);
+}

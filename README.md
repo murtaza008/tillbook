@@ -11,13 +11,13 @@ Tillbook is inventory and point of sale for small retail shops: a fast, keyboard
 
 The app and its API run together on Vercel. After a quiet spell the first request takes a second or two longer while the API starts.
 
-![Dashboard with today's sales, a 30-day sales and profit chart, payment methods, top products and low stock](client/public/screenshots/dashboard-1600.webp)
+![Dashboard with today's sales, a 30-day sales and profit chart, payment methods, top products and low stock](client/public/screenshots/dashboard-dark-1600.webp)
 
-| Point of sale                                                                                           | Inventory                                                                                               |
-| ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| ![The till with search results, a cart and the checkout button](client/public/screenshots/pos-800.webp) | ![The product list with stock levels, prices and filters](client/public/screenshots/inventory-800.webp) |
-| **Reports**                                                                                             | **Returns**                                                                                             |
-| ![Sales report by day with totals and an Excel export](client/public/screenshots/reports-800.webp)      | ![The returns list with reasons and refund methods](client/public/screenshots/returns-800.webp)         |
+| Point of sale                                                                                                 | Inventory                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| ![The till with search results, a cart and the checkout button](client/public/screenshots/pos-light-800.webp) | ![The product list with stock levels, prices and filters](client/public/screenshots/inventory-light-800.webp) |
+| **Reports**                                                                                                   | **Returns**                                                                                                   |
+| ![Sales report by day with totals and an Excel export](client/public/screenshots/reports-light-800.webp)      | ![The returns list with reasons and refund methods](client/public/screenshots/returns-light-800.webp)         |
 
 ## Features
 

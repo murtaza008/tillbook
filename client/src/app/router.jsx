@@ -3,6 +3,7 @@ import { BootScreen } from '@/components/layout/BootScreen';
 import { RootLayout } from '@/components/layout/RootLayout';
 import { getSession, requireAdmin, requireUser, safeNext } from '@/lib/session';
 import { homePathForRole } from './navigation';
+import { addPreload } from './preload';
 import { RouteError } from './RouteError';
 
 /** Lazy route helper: each page is its own chunk. */
@@ -49,6 +50,12 @@ const appRoutes = [
     ],
   },
 ];
+
+// Each page (and the default tab of a page with tabs) can be loaded ahead of time.
+for (const route of appRoutes) {
+  const index = route.children?.find((child) => child.index);
+  addPreload(`/${route.path.split('/')[0]}`, route.lazy, index?.lazy);
+}
 
 if (import.meta.env.DEV) {
   appRoutes.push({ path: 'dev/ui', lazy: page(() => import('@/pages/dev/UiPreview')) });

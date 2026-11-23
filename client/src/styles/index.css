@@ -358,6 +358,64 @@
   scrollbar-color: var(--c-border-strong) transparent;
 }
 
+/* Landing headline: each word slides up out of its own clipped line. */
+@keyframes word-in {
+  from {
+    transform: translateY(105%);
+  }
+}
+
+/* Landing feature cards: small loops that show the feature working. */
+@keyframes marquee-up {
+  to {
+    transform: translateY(-50%);
+  }
+}
+@keyframes toast-loop {
+  0%,
+  10% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  18%,
+  72% {
+    opacity: 1;
+    transform: none;
+  }
+  82%,
+  100% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@keyframes key-press {
+  0%,
+  14%,
+  100% {
+    transform: translateY(0);
+    box-shadow: 0 2px 0 var(--c-border-strong);
+    background: var(--c-surface);
+    color: var(--c-fg-secondary);
+  }
+  5%,
+  9% {
+    transform: translateY(2px);
+    box-shadow: 0 0 0 var(--c-border-strong);
+    background: var(--c-accent-tint);
+    color: var(--c-accent);
+  }
+}
+@keyframes count-tick {
+  0%,
+  45% {
+    transform: translateY(0);
+  }
+  55%,
+  100% {
+    transform: translateY(-50%);
+  }
+}
+
 /* Page changes: the new page rises into place while the old one fades (View Transitions).
    Not during a theme switch, where the whole screen is revealed as one. */
 html:not(.theme-switching) #main {

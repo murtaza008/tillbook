@@ -2,6 +2,8 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { Dialog as D } from 'radix-ui';
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
+import { navForRole } from '@/app/navigation';
+import { preloadRoute } from '@/app/preload';
 import { TooltipProvider } from '@/components/ui/Tooltip';
 import { ChangePasswordDialog } from '@/features/auth/ChangePasswordDialog';
 import { settingsQuery } from '@/features/settings/api';
@@ -48,9 +50,13 @@ export function AppShell() {
   useEffect(() => {
     const idle = window.requestIdleCallback ?? ((fn) => setTimeout(fn, 1500));
     const cancel = window.cancelIdleCallback ?? clearTimeout;
-    const handle = idle(() => loadPalette());
+    const handle = idle(() => {
+      loadPalette();
+      // Every page this user can open, so moving around the app never waits for code.
+      for (const item of navForRole(user?.role)) preloadRoute(item.to);
+    });
     return () => cancel(handle);
-  }, []);
+  }, [user?.role]);
 
   // Live updates (sales, returns, stock) while signed in.
   useRealtime(user?.id);

@@ -27,21 +27,6 @@
           document.querySelector('meta[name="theme-color"]').content = '#0A0D0C';
         }
       })();
-
-      // On the landing page, start downloading the main screenshot (the largest thing on
-      // screen) straight away instead of after the app's JavaScript has loaded.
-      if (location.pathname === '/') {
-        var hero = document.createElement('link');
-        hero.rel = 'preload';
-        hero.as = 'image';
-        hero.setAttribute(
-          'imagesrcset',
-          '/screenshots/dashboard-800.webp 800w, /screenshots/dashboard-1600.webp 1600w',
-        );
-        hero.setAttribute('imagesizes', '(min-width: 1152px) 1120px, calc(100vw - 32px)');
-        hero.setAttribute('fetchpriority', 'high');
-        document.head.appendChild(hero);
-      }
     </script>
   </head>
   <body>
