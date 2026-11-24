@@ -281,6 +281,35 @@ describe('dashboard', () => {
     expect(data.kpis.netSales).toEqual({ value: 2000, previous: 2000 });
     expect(data.kpis.profit).toEqual({ value: 1500, previous: 1500 });
     expect(data.kpis.averageSale.value).toBe(2000);
+    expect(data.kpis.breakdown).toBeUndefined();
+
+    // What's behind the numbers, for the hover details.
+    expect(data.breakdown.today).toMatchObject({
+      gross: 2000,
+      discounts: 0,
+      returns: 0,
+      returnCount: 0,
+      items: 1,
+      cost: 500,
+      margin: 75,
+    });
+    expect(data.breakdown.lastWeek).toMatchObject({ gross: 2000, items: 1 });
+
+    // Hour by hour: today up to now (noon), last week's whole day.
+    expect(data.pace.today).toHaveLength(24);
+    expect(data.pace.today[9]).toBe(2000);
+    expect(data.pace.today[12]).toBe(0);
+    expect(data.pace.today[13]).toBeNull();
+    expect(data.pace.lastWeek[8]).toBe(2000);
+    expect(data.pace.lastWeek[15]).toBe(2000);
+    expect(data.pace.lastWeek.every((v) => v !== null)).toBe(true);
+
+    const total30 = data.categories.reduce((sum, c) => sum + c.netSales, 0);
+    expect(total30).toBe(data.chart.days.reduce((sum, d) => sum + d.netSales, 0));
+    expect(data.categories[0]).toMatchObject({
+      name: expect.any(String),
+      margin: expect.any(Number),
+    });
 
     expect(data.chart.days).toHaveLength(30);
     expect(data.chart.days.at(-1)).toMatchObject({ period: '2026-02-18', sales: 1 });

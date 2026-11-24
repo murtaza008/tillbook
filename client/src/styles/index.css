@@ -358,6 +358,23 @@
   scrollbar-color: var(--c-border-strong) transparent;
 }
 
+/* Data appearing: bars grow from their start, lines draw themselves on (pathLength=1). */
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes bar-rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes draw-line {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
 /* Landing headline: each word slides up out of its own clipped line. */
 @keyframes word-in {
   from {

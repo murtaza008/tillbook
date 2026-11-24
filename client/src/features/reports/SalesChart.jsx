@@ -9,6 +9,7 @@ import {
   YAxis,
 } from 'recharts';
 import { useMoney } from '@/hooks/useMoney';
+import { formatPercent } from '@/lib/format';
 import { niceTicks, periodLabel, SERIES } from './chart-utils';
 
 const GRID = 'var(--c-border)';
@@ -19,7 +20,7 @@ function ChartTooltip({ active, payload, label }) {
   if (!active || !payload?.length) return null;
   const row = payload[0].payload;
   return (
-    <div className="min-w-44 rounded-lg border border-border bg-surface px-3 py-2.5 text-sm shadow-popover">
+    <div className="min-w-52 rounded-lg border border-border bg-raised px-3 py-2.5 text-sm shadow-popover">
       <p className="mb-1.5 font-medium text-fg">{periodLabel(label, true)}</p>
       {Object.entries(SERIES).map(([key, s]) => (
         <p key={key} className="flex items-center justify-between gap-4">
@@ -34,10 +35,24 @@ function ChartTooltip({ active, payload, label }) {
           <span className="font-medium text-fg tabular-nums">{format(row[key])}</span>
         </p>
       ))}
-      <p className="mt-1 flex justify-between gap-4 text-fg-muted">
-        <span>Sales</span>
-        <span className="tabular-nums">{row.sales}</span>
-      </p>
+      <div className="mt-1.5 flex flex-col gap-0.5 border-t border-border pt-1.5 text-fg-muted">
+        <p className="flex justify-between gap-4">
+          <span>Margin</span>
+          <span className="tabular-nums">
+            {formatPercent(row.netSales ? (row.profit / row.netSales) * 100 : 0)}
+          </span>
+        </p>
+        <p className="flex justify-between gap-4">
+          <span>Sales</span>
+          <span className="tabular-nums">{row.sales}</span>
+        </p>
+        <p className="flex justify-between gap-4">
+          <span>Average sale</span>
+          <span className="tabular-nums">
+            {format(row.sales ? Math.round(row.netSales / row.sales) : 0)}
+          </span>
+        </p>
+      </div>
     </div>
   );
 }
@@ -95,7 +110,9 @@ export default function SalesChart({ data, height = 260 }) {
           fill={SERIES.netSales.color}
           radius={[4, 4, 0, 0]}
           maxBarSize={22}
-          isAnimationActive={false}
+          activeBar={{ fill: 'var(--c-chart-bar-active)' }}
+          animationDuration={900}
+          animationEasing="ease-out"
         />
         <Line
           dataKey="profitMajor"
@@ -105,7 +122,9 @@ export default function SalesChart({ data, height = 260 }) {
           strokeWidth={2}
           dot={false}
           activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--c-surface)' }}
-          isAnimationActive={false}
+          animationBegin={300}
+          animationDuration={1200}
+          animationEasing="ease-out"
         />
       </ComposedChart>
     </ResponsiveContainer>

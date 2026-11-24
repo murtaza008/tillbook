@@ -39,6 +39,7 @@ export function LiveStatus({ className }) {
     >
       <span
         tabIndex={0}
+        role="status"
         className={cn(
           'hidden h-7 items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 text-sm font-medium text-fg-secondary sm:inline-flex',
           className,

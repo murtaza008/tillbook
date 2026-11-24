@@ -9,7 +9,7 @@ const WIDTHS = [800, 1600];
 
 /** Save the current view as screenshots/<name>-<theme>-800.webp and -1600.webp. */
 async function capture(page, name, theme) {
-  await page.waitForTimeout(600); // let charts and fonts settle
+  await page.waitForTimeout(1800); // let charts draw in and numbers finish counting
   const png = await page.screenshot({ animations: 'disabled', caret: 'hide' });
   fs.mkdirSync(OUT, { recursive: true });
   for (const width of WIDTHS) {

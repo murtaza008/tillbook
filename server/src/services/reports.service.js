@@ -267,6 +267,9 @@ async function periodTotals(start, end) {
         $group: {
           _id: null,
           sales: { $sum: 1 },
+          items: { $sum: '$itemCount' },
+          gross: { $sum: '$subtotal' },
+          discounts: { $sum: '$discountTotal' },
           revenue: { $sum: { $subtract: ['$subtotal', '$discountTotal'] } },
           total: { $sum: '$total' },
           cost: { $sum: '$costTotal' },
@@ -278,6 +281,8 @@ async function periodTotals(start, end) {
       {
         $group: {
           _id: null,
+          returns: { $sum: 1 },
+          returnedItems: { $sum: '$itemCount' },
           refundedNet: { $sum: '$refundedNet' },
           returnedCost: { $sum: '$costTotal' },
         },
@@ -287,12 +292,48 @@ async function periodTotals(start, end) {
   const netSales = (s?.revenue ?? 0) - (r?.refundedNet ?? 0);
   const profit = netSales - ((s?.cost ?? 0) - (r?.returnedCost ?? 0));
   const sales = s?.sales ?? 0;
+  const cost = (s?.cost ?? 0) - (r?.returnedCost ?? 0);
   return {
     netSales,
     profit,
     sales,
     averageSale: sales ? Math.round((s?.total ?? 0) / sales) : 0,
+    // The pieces behind those numbers, for the dashboard's hover details.
+    breakdown: {
+      gross: s?.gross ?? 0,
+      discounts: s?.discounts ?? 0,
+      returns: r?.refundedNet ?? 0,
+      returnCount: r?.returns ?? 0,
+      items: (s?.items ?? 0) - (r?.returnedItems ?? 0),
+      takings: s?.total ?? 0,
+      cost,
+      margin: margin(profit, netSales),
+    },
   };
+}
+
+/**
+ * Net sales in each hour of a day (24 values, the shop's time zone), returns taken off in
+ * the hour they happen. Hours after 'until' are null (they haven't happened yet).
+ */
+async function hourlyNet(start, until, tz) {
+  const end = new Date(start.getTime() + 24 * 3_600_000);
+  const hour = { $hour: { date: '$createdAt', timezone: tz } };
+  const [sales, returns] = [
+    await Sale.aggregate([
+      { $match: { createdAt: { $gte: start, $lt: end } } },
+      { $group: { _id: hour, net: { $sum: { $subtract: ['$subtotal', '$discountTotal'] } } } },
+    ]),
+    await Return.aggregate([
+      { $match: { createdAt: { $gte: start, $lt: end } } },
+      { $group: { _id: hour, net: { $sum: '$refundedNet' } } },
+    ]),
+  ];
+  const net = Array(24).fill(0);
+  for (const row of sales) net[row._id] += row.net;
+  for (const row of returns) net[row._id] -= row.net;
+  const lastHour = until ? Math.floor((until - start) / 3_600_000) : 23;
+  return net.map((value, h) => (h > lastHour ? null : value));
 }
 
 /**
@@ -307,8 +348,10 @@ export async function dashboard({ tz, now = new Date() }) {
 
   const current = await periodTotals(todayStart, now);
   const previous = await periodTotals(lastWeekStart, new Date(lastWeekStart.getTime() + elapsed));
+  const { breakdown: todayBreakdown, ...currentKpis } = current;
+  const { breakdown: lastWeekBreakdown } = previous;
   const kpis = Object.fromEntries(
-    Object.keys(current).map((key) => [key, { value: current[key], previous: previous[key] }]),
+    Object.keys(currentKpis).map((key) => [key, { value: current[key], previous: previous[key] }]),
   );
 
   const from30 = addDays(today, -29);
@@ -339,6 +382,21 @@ export async function dashboard({ tz, now = new Date() }) {
     { $group: { _id: '$paymentMethod', sales: { $sum: 1 }, total: { $sum: '$total' } } },
   ]);
 
+  // Net sales by category over the 30 days, largest first.
+  const byCategory = new Map();
+  for (const row of products.rows) {
+    const name = row.category || 'Uncategorised';
+    const c = byCategory.get(name) ?? { name, netSales: 0, profit: 0, quantity: 0, products: 0 };
+    c.netSales += row.netSales;
+    c.profit += row.profit;
+    c.quantity += row.quantity;
+    c.products += 1;
+    byCategory.set(name, c);
+  }
+  const categories = [...byCategory.values()]
+    .map((c) => ({ ...c, margin: margin(c.profit, c.netSales) }))
+    .sort((a, b) => b.netSales - a.netSales);
+
   const recent = await Sale.find().select('-lines').sort({ createdAt: -1 }).limit(8).lean();
   const series = (report) =>
     report.rows.map(({ period, netSales, profit, sales }) => ({ period, netSales, profit, sales }));
@@ -347,6 +405,13 @@ export async function dashboard({ tz, now = new Date() }) {
     today,
     tz,
     kpis,
+    breakdown: { today: todayBreakdown, lastWeek: lastWeekBreakdown },
+    // Today's pace against the whole of the same weekday last week, hour by hour.
+    pace: {
+      today: await hourlyNet(todayStart, now, tz),
+      lastWeek: await hourlyNet(lastWeekStart, null, tz),
+    },
+    categories,
     comparedWith: addDays(today, -7),
     chart: { days: series(daily), months: series(monthly) },
     topProducts: { byQuantity: topBy('quantity'), byProfit: topBy('profit') },

@@ -42,3 +42,29 @@ export function niceTicks(values, count = 4) {
   for (let t = lo; t <= hi + step / 2; t += step) ticks.push(Math.round(t * 100) / 100);
   return { ticks, domain: [lo, hi] };
 }
+
+/** "9am", "12pm", "5pm". */
+export const hourLabel = (h) => `${h % 12 || 12}${h < 12 ? 'am' : 'pm'}`;
+
+/** Running totals hour by hour, trimmed to the hours the shop actually trades. */
+export function paceSeries(today, lastWeek) {
+  const traded = (values) => values.map((v, h) => (v ? h : -1)).filter((h) => h >= 0);
+  const hours = [...traded(today), ...traded(lastWeek)];
+  const start = Math.max(0, (hours.length ? Math.min(...hours) : 8) - 1);
+  const end = Math.min(23, (hours.length ? Math.max(...hours) : 18) + 1);
+  let runToday = 0;
+  let runLast = 0;
+  const points = [];
+  for (let h = 0; h <= end; h += 1) {
+    runLast += lastWeek[h] ?? 0;
+    if (today[h] !== null) runToday += today[h];
+    if (h >= start) {
+      points.push({
+        hour: h,
+        today: today[h] === null ? null : runToday / 100,
+        lastWeek: runLast / 100,
+      });
+    }
+  }
+  return points;
+}

@@ -4,10 +4,12 @@ import { ArrowDown, ArrowUp, ChartColumn, ChevronsUpDown, FileSpreadsheet } from
 import { Link, useSearchParams } from 'react-router';
 import { Page } from '@/components/layout/Page';
 import { Alert } from '@/components/ui/Alert';
+import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { Button } from '@/components/ui/Button';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { DateRangeFilter } from '@/components/ui/DateRangeFilter';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { HoverCard, HoverCardHeader, HoverCardRows } from '@/components/ui/HoverCard';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { SearchInput } from '@/components/ui/SearchInput';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -27,18 +29,57 @@ import { formatDate, formatPercent } from '@/lib/format';
 
 const SalesChart = lazy(() => import('@/features/reports/SalesChart'));
 
+/**
+ * The period's headline numbers. Numbers count up; hovering a card says how the number is
+ * worked out and what it's made of.
+ * items: [{ label, value, format?, sub?, help?, rows? }] (value: a number, or any node)
+ */
 function Summary({ items }) {
   return (
-    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-3 lg:grid-cols-6">
-      {items.map(([label, value, sub]) => (
-        <div key={label} className="flex flex-col gap-0.5 bg-surface px-4 py-3">
-          <dt className="text-sm text-fg-muted">{label}</dt>
-          <dd className="text-lg font-semibold tabular-nums">{value}</dd>
-          {sub && <dd className="text-xs text-fg-muted">{sub}</dd>}
-        </div>
+    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      {items.map(({ label, value, format, sub, help, rows }, index) => (
+        <HoverCard
+          key={label}
+          disabled={!help && !rows}
+          content={
+            <div className="flex flex-col">
+              <HoverCardHeader title={label} meta={help} />
+              {rows && <HoverCardRows rows={rows} />}
+            </div>
+          }
+        >
+          <div
+            className="flex animate-rise-in flex-col gap-0.5 rounded-lg border border-border bg-surface px-4 py-3 shadow-card transition-[border-color,box-shadow] duration-200 hover:border-border-strong hover:shadow-lift"
+            style={{ animationDelay: `${index * 50}ms` }}
+          >
+            <dt className="text-sm text-fg-muted">{label}</dt>
+            <dd className="min-w-0 text-lg font-semibold tabular-nums">
+              {typeof value === 'number' ? <AnimatedNumber value={value} format={format} /> : value}
+            </dd>
+            {sub && <dd className="text-xs text-fg-muted">{sub}</dd>}
+          </div>
+        </HoverCard>
       ))}
     </dl>
   );
+}
+
+/** Everything behind one row of the sales report, for its hover card. */
+function periodRows(r, format) {
+  return [
+    ['Sales', r.sales],
+    ['Items kept', r.items],
+    ['Gross', format(r.gross)],
+    ['Discounts', format(-r.discounts || 0)],
+    [`Returns (${r.returnCount})`, format(-r.returns || 0)],
+    ['Net sales', format(r.netSales)],
+    ['Cost of goods', format(-r.cost || 0)],
+    ['Profit', format(r.profit)],
+    ['Margin', r.netSales ? formatPercent(r.margin) : '—'],
+    ['Average sale', format(r.sales ? Math.round(r.netSales / r.sales) : 0)],
+    ['Takings, with tax', format(r.takings)],
+    ['Refunded to customers', format(r.refunded)],
+  ];
 }
 
 function TableSkeleton() {
@@ -55,12 +96,69 @@ function SalesView({ report, unit, onUnit }) {
     <div className="flex flex-col gap-4">
       <Summary
         items={[
-          ['Net sales', format(t.netSales), `${format(t.gross)} gross`],
-          ['Profit', format(t.profit), `${formatPercent(t.margin)} margin`],
-          ['Sales', count(t.sales), `${count(t.items)} items kept`],
-          ['Discounts', format(t.discounts)],
-          ['Returns', format(t.returns), `${count(t.returnCount)} returns`],
-          ['Cost of goods', format(t.cost)],
+          {
+            label: 'Net sales',
+            value: t.netSales,
+            format,
+            sub: `${format(t.gross)} gross`,
+            help: 'Gross, less discounts and returns, without tax',
+            rows: [
+              ['Gross', format(t.gross)],
+              ['Discounts', format(-t.discounts || 0)],
+              ['Returns', format(-t.returns || 0)],
+              ['Net sales', format(t.netSales)],
+            ],
+          },
+          {
+            label: 'Profit',
+            value: t.profit,
+            format,
+            sub: `${formatPercent(t.margin)} margin`,
+            help: 'Net sales less what the items cost on the day they sold',
+            rows: [
+              ['Net sales', format(t.netSales)],
+              ['Cost of goods', format(-t.cost || 0)],
+              ['Profit', format(t.profit)],
+              ['Margin', formatPercent(t.margin)],
+            ],
+          },
+          {
+            label: 'Sales',
+            value: t.sales,
+            format: count,
+            sub: `${count(t.items)} items kept`,
+            rows: [
+              ['Invoices', count(t.sales)],
+              ['Items kept', count(t.items)],
+              ['Average sale', format(t.sales ? Math.round(t.netSales / t.sales) : 0)],
+              ['Takings, with tax', format(t.takings)],
+            ],
+          },
+          {
+            label: 'Discounts',
+            value: t.discounts,
+            format,
+            help: 'Line and whole-cart discounts given at the till',
+            rows: [['Share of gross', formatPercent(t.gross ? (t.discounts / t.gross) * 100 : 0)]],
+          },
+          {
+            label: 'Returns',
+            value: t.returns,
+            format,
+            sub: `${count(t.returnCount)} returns`,
+            help: 'Counted on the day of the return, not of the sale',
+            rows: [
+              ['Returns', count(t.returnCount)],
+              ['Net value returned', format(t.returns)],
+              ['Refunded, with tax', format(t.refunded)],
+            ],
+          },
+          {
+            label: 'Cost of goods',
+            value: t.cost,
+            format,
+            help: 'Buying price at the time of each sale, less returned items',
+          },
         ]}
       />
 
@@ -82,7 +180,7 @@ function SalesView({ report, unit, onUnit }) {
         <div className="flex flex-col gap-3 p-4">
           <ChartLegend />
           <Suspense fallback={<Skeleton className="h-[240px] rounded-md" />}>
-            <SalesChart data={report.rows} height={240} />
+            <SalesChart key={unit} data={report.rows} height={240} />
           </Suspense>
         </div>
       </Card>
@@ -115,12 +213,26 @@ function SalesView({ report, unit, onUnit }) {
                 key={r.period}
                 className={r.sales === 0 && r.returnCount === 0 ? 'text-fg-muted' : undefined}
               >
-                <TD className="whitespace-nowrap">{periodLabel(r.period, true)}</TD>
+                <TD className="whitespace-nowrap">
+                  <HoverCard
+                    side="right"
+                    content={
+                      <div className="flex flex-col">
+                        <HoverCardHeader title={periodLabel(r.period, true)} />
+                        <HoverCardRows rows={periodRows(r, format)} />
+                      </div>
+                    }
+                  >
+                    <span className="cursor-default underline decoration-border-strong decoration-dotted underline-offset-4">
+                      {periodLabel(r.period, true)}
+                    </span>
+                  </HoverCard>
+                </TD>
                 <TD numeric>{r.sales}</TD>
                 <TD numeric>{r.items}</TD>
                 <TD numeric>{format(r.gross)}</TD>
-                <TD numeric>{r.discounts ? format(-r.discounts) : '—'}</TD>
-                <TD numeric>{r.returns ? format(-r.returns) : '—'}</TD>
+                <TD numeric>{r.discounts ? format(-r.discounts || 0) : '—'}</TD>
+                <TD numeric>{r.returns ? format(-r.returns || 0) : '—'}</TD>
                 <TD numeric className="font-medium">
                   {format(r.netSales)}
                 </TD>
@@ -145,10 +257,10 @@ function SalesView({ report, unit, onUnit }) {
                 {format(t.gross)}
               </TD>
               <TD numeric className="border-t border-border-strong bg-subtle">
-                {format(-t.discounts)}
+                {format(-t.discounts || 0)}
               </TD>
               <TD numeric className="border-t border-border-strong bg-subtle">
-                {format(-t.returns)}
+                {format(-t.returns || 0)}
               </TD>
               <TD numeric className="border-t border-border-strong bg-subtle">
                 {format(t.netSales)}
@@ -206,6 +318,28 @@ function SortHeader({ column, label, align, sort, onSort }) {
   );
 }
 
+/** Everything about one product's line in the report, on hover. */
+function ProductRowPreview({ r }) {
+  const { format } = useMoney();
+  return (
+    <div className="flex flex-col">
+      <HoverCardHeader title={r.name} meta={[r.sku, r.category].filter(Boolean).join(' · ')} />
+      <HoverCardRows
+        rows={[
+          ['Sold', r.sold],
+          ['Returned', r.returned],
+          ['Net sales', format(r.netSales)],
+          ['Cost', format(-r.cost || 0)],
+          ['Profit', format(r.profit)],
+          ['Margin', formatPercent(r.margin)],
+          ['Share of sales', formatPercent(r.share)],
+          ['In stock now', r.deleted ? 'Deleted' : (r.stock ?? '—')],
+        ]}
+      />
+    </div>
+  );
+}
+
 function ProductsView({ report, sort, onSort, search, onSearch }) {
   const { format } = useMoney();
   const t = report.totals;
@@ -214,25 +348,47 @@ function ProductsView({ report, sort, onSort, search, onSearch }) {
     ? report.rows.filter((r) => `${r.name} ${r.sku} ${r.category}`.toLowerCase().includes(q))
     : report.rows;
   const maxShare = Math.max(0, ...report.rows.map((r) => r.share));
+  const count = (n) => n.toLocaleString('en-US');
 
   return (
     <div className="flex flex-col gap-4">
       <Summary
         items={[
-          ['Net sales', format(t.netSales)],
-          ['Profit', format(t.profit), `${formatPercent(t.margin)} margin`],
-          ['Units kept', t.quantity.toLocaleString('en-US'), `${t.returned} returned`],
-          ['Products sold', t.products.toLocaleString('en-US')],
-          ['Cost of goods', format(t.cost)],
-          [
-            'Best seller',
-            report.rows[0] ? (
+          { label: 'Net sales', value: t.netSales, format },
+          {
+            label: 'Profit',
+            value: t.profit,
+            format,
+            sub: `${formatPercent(t.margin)} margin`,
+            help: 'Net sales less the cost on the day each item sold',
+          },
+          {
+            label: 'Units kept',
+            value: t.quantity,
+            format: count,
+            sub: `${t.returned} returned`,
+            rows: [
+              ['Sold', count(t.sold)],
+              ['Returned', count(t.returned)],
+              ['Kept', count(t.quantity)],
+            ],
+          },
+          { label: 'Products sold', value: t.products, format: count },
+          { label: 'Cost of goods', value: t.cost, format },
+          {
+            label: 'Best seller',
+            value: report.rows[0] ? (
               <span className="block truncate text-base">{report.rows[0].name}</span>
             ) : (
               '—'
             ),
-            report.rows[0] ? `${formatPercent(report.rows[0].share)} of sales` : undefined,
-          ],
+            sub: report.rows[0] ? `${formatPercent(report.rows[0].share)} of sales` : undefined,
+            rows: report.rows[0] && [
+              ['Net sales', format(report.rows[0].netSales)],
+              ['Units kept', count(report.rows[0].quantity)],
+              ['Profit', format(report.rows[0].profit)],
+            ],
+          },
         ]}
       />
       <SearchInput
@@ -269,19 +425,21 @@ function ProductsView({ report, sort, onSort, search, onSearch }) {
             {rows.map((r) => (
               <TR key={r.product}>
                 <TD className="py-2">
-                  <Link
-                    to={`/products?product=${r.product}`}
-                    className="flex flex-col hover:underline"
-                  >
-                    <span>
-                      {r.name}
-                      {r.deleted && <span className="ml-2 text-xs text-fg-muted">(deleted)</span>}
-                    </span>
-                    <span className="text-xs text-fg-muted">
-                      <span className="font-mono">{r.sku}</span>
-                      {r.category && ` · ${r.category}`}
-                    </span>
-                  </Link>
+                  <HoverCard side="right" content={<ProductRowPreview r={r} />}>
+                    <Link
+                      to={`/products?product=${r.product}`}
+                      className="flex w-fit flex-col hover:underline"
+                    >
+                      <span>
+                        {r.name}
+                        {r.deleted && <span className="ml-2 text-xs text-fg-muted">(deleted)</span>}
+                      </span>
+                      <span className="text-xs text-fg-muted">
+                        <span className="font-mono">{r.sku}</span>
+                        {r.category && ` · ${r.category}`}
+                      </span>
+                    </Link>
+                  </HoverCard>
                 </TD>
                 <TD numeric className="font-medium">
                   {r.quantity}
@@ -306,7 +464,7 @@ function ProductsView({ report, sort, onSort, search, onSearch }) {
                       aria-hidden="true"
                     >
                       <span
-                        className="block h-full rounded-sm bg-chart-bar"
+                        className="block h-full origin-left animate-[bar-grow_900ms_var(--ease-out-expo)_both] rounded-sm bg-chart-bar"
                         style={{ width: `${maxShare ? (r.share / maxShare) * 100 : 0}%` }}
                       />
                     </span>

@@ -47,14 +47,21 @@ test('the dashboard updates live when a sale is made elsewhere', async ({ page }
   await expect(page.getByRole('status').filter({ hasText: 'Live' })).toBeVisible();
 
   const kpis = page.getByRole('region', { name: 'Today' });
-  const countTile = kpis.locator('div').filter({ hasText: 'Number of sales' }).first();
-  const before = Number((await countTile.locator('dd').first().textContent()).replace(/,/g, ''));
+  // The number counts up on screen; data-value holds the final figure.
+  const count = kpis
+    .locator('div')
+    .filter({ hasText: 'Number of sales' })
+    .first()
+    .locator('[data-value]')
+    .first();
+  const before = Number(await count.getAttribute('data-value'));
 
   // Another till sells: no reload here.
   const sale = await sellOne();
   const recent = page.getByRole('link', { name: new RegExp(sale.invoiceNo) });
   await expect(recent).toBeVisible();
-  await expect(countTile.locator('dd').first()).toHaveText(String(before + 1));
+  await expect(count).toHaveAttribute('data-value', String(before + 1));
+  await expect(count).toHaveText(String(before + 1));
 
   // The chart switches to months.
   await page.getByRole('radio', { name: '12 months' }).click();

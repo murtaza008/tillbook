@@ -34,7 +34,8 @@ export function AnimatedNumber({ value, format = String, duration = 900, classNa
 
   const settled = shown === value;
   return (
-    <span className={className} style={{ fontVariantNumeric: 'tabular-nums' }}>
+    // data-value always holds the final number, whatever is on screen mid-count.
+    <span className={className} style={{ fontVariantNumeric: 'tabular-nums' }} data-value={value}>
       {format(settled ? value : Math.round(shown))}
     </span>
   );
