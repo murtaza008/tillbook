@@ -1,4 +1,5 @@
 import { Plus } from 'lucide-react';
+import { HoverCard, HoverCardHeader, HoverCardRows } from '@/components/ui/HoverCard';
 import { useMoney } from '@/hooks/useMoney';
 import { cn } from '@/lib/cn';
 
@@ -18,11 +19,62 @@ function InCart({ quantity }) {
   );
 }
 
+/** Product details on a long hover: never in the way of a quick tap. */
+function ProductHover({ product, categoryName, children }) {
+  const { format } = useMoney();
+  return (
+    <HoverCard
+      side="bottom"
+      openDelay={900}
+      content={
+        <div className="flex flex-col">
+          <HoverCardHeader
+            title={product.name}
+            meta={[product.brand, categoryName].filter(Boolean).join(' · ')}
+          />
+          <HoverCardRows
+            rows={[
+              ['Price', format(product.sellingPrice)],
+              [
+                'SKU',
+                <span key="sku" className="font-mono">
+                  {product.sku}
+                </span>,
+              ],
+              product.barcode && [
+                'Barcode',
+                <span key="barcode" className="font-mono">
+                  {product.barcode}
+                </span>,
+              ],
+              ['In stock', product.stock],
+              ['Reorder level', product.reorderLevel],
+            ]}
+          />
+        </div>
+      }
+    >
+      {children}
+    </HoverCard>
+  );
+}
+
+/** Cards appear one after another (the first couple of dozen; the rest at once). */
+const stagger = (index) => ({ animationDelay: `${Math.min(index, 24) * 14}ms` });
+
 /**
  * Search results as cards (grid) or rows (list). `activeIndex` is the keyboard highlight:
  * Enter in the search field adds that product.
  */
-export function ProductResults({ items, view, activeIndex, inCart, onAdd, onHover }) {
+export function ProductResults({
+  items,
+  view,
+  activeIndex,
+  inCart,
+  onAdd,
+  onHover,
+  categoryName = () => '',
+}) {
   const { format } = useMoney();
 
   if (view === 'list') {
@@ -36,7 +88,7 @@ export function ProductResults({ items, view, activeIndex, inCart, onAdd, onHove
           const available = product.stock - quantity;
           const note = stockNote(available, product.reorderLevel);
           return (
-            <li key={product.id}>
+            <li key={product.id} className="animate-rise-in" style={stagger(index)}>
               <button
                 type="button"
                 data-active={index === activeIndex || undefined}
@@ -93,34 +145,36 @@ export function ProductResults({ items, view, activeIndex, inCart, onAdd, onHove
         const available = product.stock - quantity;
         const note = stockNote(available, product.reorderLevel);
         return (
-          <li key={product.id} className="flex">
-            <button
-              type="button"
-              data-active={index === activeIndex || undefined}
-              disabled={available <= 0}
-              onClick={(event) => onAdd(product, event)}
-              onPointerEnter={() => onHover(index)}
-              className={cn(
-                'flex min-h-[104px] w-full flex-col gap-1 rounded-lg border border-border bg-surface p-3 text-left',
-                'transition-[border-color,background-color,transform] duration-100 ease-out',
-                'hover:border-border-strong active:scale-[0.99]',
-                'data-[active]:border-accent data-[active]:ring-1 data-[active]:ring-accent',
-                'disabled:cursor-not-allowed disabled:bg-subtle disabled:opacity-60',
-              )}
-            >
-              <span className="sr-only">Add </span>
-              <span className="line-clamp-2 leading-snug font-medium">{product.name}</span>
-              <span className="truncate font-mono text-xs text-fg-muted">{product.sku}</span>
-              <span className="mt-auto flex items-end justify-between gap-2 pt-1">
-                <span className="text-md font-semibold tabular-nums">
-                  {format(product.sellingPrice)}
+          <li key={product.id} className="flex animate-rise-in" style={stagger(index)}>
+            <ProductHover product={product} categoryName={categoryName(product.category)}>
+              <button
+                type="button"
+                data-active={index === activeIndex || undefined}
+                disabled={available <= 0}
+                onClick={(event) => onAdd(product, event)}
+                onPointerEnter={() => onHover(index)}
+                className={cn(
+                  'flex min-h-[104px] w-full flex-col gap-1 rounded-lg border border-border bg-surface p-3 text-left',
+                  'shadow-card transition-[border-color,background-color,box-shadow,translate,scale] duration-200 ease-out',
+                  'hover:-translate-y-0.5 hover:border-border-strong hover:shadow-lift active:scale-[0.97] active:duration-75',
+                  'data-[active]:border-accent data-[active]:ring-1 data-[active]:ring-accent',
+                  'disabled:cursor-not-allowed disabled:bg-subtle disabled:opacity-60',
+                )}
+              >
+                <span className="sr-only">Add </span>
+                <span className="line-clamp-2 leading-snug font-medium">{product.name}</span>
+                <span className="truncate font-mono text-xs text-fg-muted">{product.sku}</span>
+                <span className="mt-auto flex items-end justify-between gap-2 pt-1">
+                  <span className="text-md font-semibold tabular-nums">
+                    {format(product.sellingPrice)}
+                  </span>
+                  <span className="flex flex-col items-end gap-0.5">
+                    <InCart quantity={quantity} />
+                    <span className={cn('text-xs tabular-nums', note.tone)}>{note.text}</span>
+                  </span>
                 </span>
-                <span className="flex flex-col items-end gap-0.5">
-                  <InCart quantity={quantity} />
-                  <span className={cn('text-xs tabular-nums', note.tone)}>{note.text}</span>
-                </span>
-              </span>
-            </button>
+              </button>
+            </ProductHover>
           </li>
         );
       })}

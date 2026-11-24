@@ -39,6 +39,7 @@ import { CheckoutDialog } from './CheckoutDialog';
 import { DiscountDialog } from './DiscountDialog';
 import { CategoryChips, ProductResults } from './ProductResults';
 import { buildIndex, findByCode, searchCatalog } from './search';
+import { flyToCart } from './fly';
 import { playErrorTone } from './sound';
 import { PageTitle } from '@/components/ui/PageTitle';
 
@@ -172,6 +173,8 @@ export function Register({ user, onSaleComplete }) {
     store.set(next);
     return true;
   };
+
+  const categoryNames = new Map((catalog.data?.categories ?? []).map((c) => [c.id, c.name]));
 
   const maxFor = (productId) => productsById.get(productId)?.stock ?? Infinity;
 
@@ -490,12 +493,15 @@ export function Register({ user, onSaleComplete }) {
             ) : (
               <>
                 <ProductResults
+                  // A new category deals its cards in again.
+                  key={category ?? 'all'}
                   items={results.items}
+                  categoryName={(id) => categoryNames.get(id) ?? ''}
                   view={view}
                   activeIndex={query ? activeIndex : -1}
                   inCart={(id) => quantityInCart(cart, id)}
-                  onAdd={(product) => {
-                    add(product);
+                  onAdd={(product, event) => {
+                    if (add(product)) flyToCart(event);
                     refocus();
                   }}
                   onHover={setActive}
@@ -515,7 +521,9 @@ export function Register({ user, onSaleComplete }) {
                 <span className="text-sm text-fg-muted">
                   {totals.itemCount} {totals.itemCount === 1 ? 'item' : 'items'}
                 </span>
-                <span className="text-lg font-semibold tabular-nums">{format(totals.total)}</span>
+                <span data-cart-total className="w-fit text-lg font-semibold tabular-nums">
+                  {format(totals.total)}
+                </span>
               </div>
               <Button variant="secondary" size="lg" onClick={() => setCartOpen(true)}>
                 <ShoppingCart strokeWidth={1.75} />

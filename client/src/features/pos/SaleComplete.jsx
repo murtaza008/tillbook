@@ -1,8 +1,9 @@
 import { useEffect, useEffectEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CircleCheck, FileDown, Plus, Printer } from 'lucide-react';
+import { FileDown, Plus, Printer } from 'lucide-react';
 import { PAYMENT_METHOD_LABELS } from '@tillbook/shared/constants';
 import { Alert } from '@/components/ui/Alert';
+import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { Button } from '@/components/ui/Button';
 import { Kbd } from '@/components/ui/Kbd';
 import { Skeleton, SkeletonText } from '@/components/ui/Skeleton';
@@ -122,7 +123,32 @@ export function SaleComplete({ saleId, onNewSale }) {
         ) : (
           <>
             <div role="status" className="flex flex-col items-center gap-2 text-center">
-              <CircleCheck size={36} strokeWidth={1.5} className="text-accent" aria-hidden="true" />
+              {/* The circle draws round, then the tick draws in. */}
+              <svg
+                viewBox="0 0 48 48"
+                className="size-12 text-accent"
+                aria-hidden="true"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle
+                  cx="24"
+                  cy="24"
+                  r="21"
+                  pathLength="1"
+                  strokeDasharray="1"
+                  className="origin-center -rotate-90 animate-[draw-line_700ms_var(--ease-out-expo)_both]"
+                />
+                <path
+                  d="M15 24.5l6 6 12-13"
+                  pathLength="1"
+                  strokeDasharray="1"
+                  className="animate-[draw-line_450ms_var(--ease-out-expo)_450ms_both]"
+                />
+              </svg>
               <h2 className="text-lg font-semibold">Sale complete</h2>
               <p className="text-fg-secondary">
                 <span className="font-mono">{sale.data.invoiceNo}</span> · {format(sale.data.total)}{' '}
@@ -133,8 +159,8 @@ export function SaleComplete({ saleId, onNewSale }) {
             {sale.data.paymentMethod === 'cash' && (
               <div className="flex items-center justify-between rounded-lg border border-accent/30 bg-accent-tint px-5 py-4 text-accent">
                 <span className="font-medium">Change due</span>
-                <span className="text-2xl font-semibold tabular-nums">
-                  {format(sale.data.change)}
+                <span className="text-2xl font-semibold">
+                  <AnimatedNumber value={sale.data.change} format={format} duration={700} />
                 </span>
               </div>
             )}

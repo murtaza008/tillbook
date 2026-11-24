@@ -81,7 +81,8 @@ function CartLine({
       aria-current={selected || undefined}
       onClick={onSelect}
       className={cn(
-        'flex cursor-default flex-col gap-2 px-4 py-3 transition-colors duration-100',
+        // A new line slides in; the background follows the selection.
+        'flex animate-rise-in cursor-default flex-col gap-2 px-4 py-3 transition-colors duration-150',
         selected ? 'bg-subtle shadow-[inset_2px_0_0_var(--c-accent)]' : 'hover:bg-bg',
       )}
     >
@@ -93,7 +94,9 @@ function CartLine({
           </span>
         </div>
         <div className="flex shrink-0 flex-col items-end">
-          <span className="font-medium tabular-nums">{format(computed.lineTotal)}</span>
+          <span key={computed.lineTotal} className="animate-pop-in font-medium tabular-nums">
+            {format(computed.lineTotal)}
+          </span>
           {computed.lineDiscount > 0 && (
             <span className="text-xs text-fg-muted tabular-nums line-through">
               {format(computed.gross)}
@@ -281,8 +284,14 @@ export function CartPanel({
 
         <div className="mt-3 flex items-baseline justify-between border-t border-border pt-3">
           <span className="font-medium">Total</span>
-          <span className="text-xl font-semibold tabular-nums" aria-live="polite">
-            {format(totals.total)}
+          <span
+            data-cart-total
+            className="origin-right text-xl font-semibold tabular-nums"
+            aria-live="polite"
+          >
+            <span key={totals.total} className="inline-block animate-pop-in">
+              {format(totals.total)}
+            </span>
           </span>
         </div>
 
