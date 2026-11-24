@@ -27,6 +27,7 @@ import {
 import { CustomerFormDialog } from '@/features/customers/CustomerFormDialog';
 import { useIsAdmin } from '@/hooks/useCurrentUser';
 import { toApiQuery, useListParams } from '@/hooks/useListParams';
+import { CustomerPreview, Initials, Preview } from '@/features/previews/Previews';
 import { useMoney } from '@/hooks/useMoney';
 import { formatDate, formatRelative } from '@/lib/format';
 
@@ -67,8 +68,11 @@ export default function CustomersPage() {
       header: 'Name',
       enableSorting: true,
       cell: ({ row }) => (
-        <span className="flex items-center gap-2">
-          <span className="truncate font-medium">{row.original.name}</span>
+        <span className="flex items-center gap-2.5">
+          <Initials name={row.original.name} />
+          <Preview content={<CustomerPreview customer={row.original} />}>
+            <span className="truncate font-medium">{row.original.name}</span>
+          </Preview>
           {row.original.deletedAt && <Badge>Deleted</Badge>}
         </span>
       ),

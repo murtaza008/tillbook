@@ -1,8 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowRight, ShieldCheck, Store } from 'lucide-react';
 import { Controller, useForm } from 'react-hook-form';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { loginSchema } from '@tillbook/shared/schemas';
+import { Logo } from '@/components/brand/Logo';
+import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { Checkbox } from '@/components/ui/Checkbox';
@@ -40,7 +42,7 @@ function DemoButton({ item, pending, disabled, onClick }) {
       aria-busy={pending || undefined}
       className={cn(
         'group flex w-full items-start gap-3 rounded-lg border border-border-strong bg-surface p-3 text-left',
-        'transition-[border-color,background-color] duration-150 hover:border-accent hover:bg-accent-tint/40',
+        'shadow-card transition-[border-color,background-color,box-shadow,translate] duration-200 hover:-translate-y-0.5 hover:border-accent hover:bg-accent-tint/40 hover:shadow-lift',
         'disabled:pointer-events-none disabled:opacity-60',
       )}
     >
@@ -76,7 +78,7 @@ const RECEIPT_LINES = [
 /** Quiet product hint on wide screens: the 80mm receipt the POS prints. */
 function ReceiptPreview() {
   return (
-    <div className="w-[300px] rotate-[-1.5deg] rounded-sm border border-border bg-surface px-6 py-7 font-mono text-[12px] leading-5 text-fg-secondary shadow-popover">
+    <div className="w-[300px] animate-[float_7s_ease-in-out_1.6s_infinite] rounded-sm border border-border bg-surface px-6 py-7 font-mono text-[12px] leading-5 text-fg-secondary shadow-popover">
       <p className="text-center font-medium text-fg">NORTHSIDE ELECTRONICS</p>
       <p className="text-center">14 Market Street</p>
       <div className="my-3 border-t border-dashed border-border-strong" />
@@ -85,8 +87,12 @@ function ReceiptPreview() {
         <span>Cashier: Daniel</span>
       </div>
       <div className="my-3 border-t border-dashed border-border-strong" />
-      {RECEIPT_LINES.map(([name, qty, total]) => (
-        <div key={name} className="mb-1.5">
+      {RECEIPT_LINES.map(([name, qty, total], index) => (
+        <div
+          key={name}
+          className="mb-1.5 animate-rise-in"
+          style={{ animationDelay: `${700 + index * 140}ms` }}
+        >
           <p className="text-fg">{name}</p>
           <div className="flex justify-between">
             <span>{qty}</span>
@@ -138,10 +144,15 @@ export default function LoginPage() {
   return (
     <div className="grid min-h-dvh bg-bg lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <main className="flex flex-col px-6 py-8 sm:px-10">
-        <span className="text-md font-semibold tracking-tight">Tillbook</span>
+        <div className="flex items-center justify-between">
+          <Link to="/" aria-label="Tillbook home" className="rounded-md">
+            <Logo />
+          </Link>
+          <ThemeToggle />
+        </div>
 
         <div className="mx-auto flex w-full max-w-[380px] flex-1 flex-col justify-center gap-7 py-10">
-          <div className="flex flex-col gap-1.5">
+          <div className="flex animate-rise-in flex-col gap-1.5">
             <PageTitle>Sign in</PageTitle>
             <h1 className="text-xl font-semibold">Sign in</h1>
             <p className="text-fg-secondary">
@@ -149,7 +160,11 @@ export default function LoginPage() {
             </p>
           </div>
 
-          <section aria-labelledby="demo-heading" className="flex flex-col gap-2">
+          <section
+            aria-labelledby="demo-heading"
+            className="flex animate-rise-in flex-col gap-2"
+            style={{ animationDelay: '80ms' }}
+          >
             <h2 id="demo-heading" className="sr-only">
               Demo accounts
             </h2>
@@ -175,7 +190,12 @@ export default function LoginPage() {
             <span className="h-px flex-1 bg-border" />
           </div>
 
-          <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+          <form
+            onSubmit={onSubmit}
+            noValidate
+            className="flex animate-rise-in flex-col gap-4"
+            style={{ animationDelay: '160ms' }}
+          >
             {errors.root && <Alert>{errors.root.message}</Alert>}
             <Field label="Email" error={errors.email?.message}>
               <Input
@@ -222,10 +242,18 @@ export default function LoginPage() {
 
       <aside
         aria-hidden="true"
-        className="hidden items-center justify-center border-l border-border bg-subtle lg:flex"
+        className="hidden items-center justify-center border-l border-border bg-subtle bg-[radial-gradient(var(--c-border-strong)_1px,transparent_1px)] bg-size-[20px_20px] lg:flex"
       >
         <div className="flex flex-col items-center gap-6">
-          <ReceiptPreview />
+          {/* The printer's slot, and the receipt coming out of it. */}
+          <div className="flex flex-col items-center">
+            <div className="relative z-10 h-2.5 w-[340px] rounded-full bg-inverse shadow-lift" />
+            <div className="-mt-1 overflow-hidden px-6 pb-8">
+              <div className="animate-[receipt-print_1.5s_var(--ease-out-expo)_200ms_both]">
+                <ReceiptPreview />
+              </div>
+            </div>
+          </div>
           <p className="max-w-[300px] text-center text-sm text-fg-muted">
             Every sale prints an 80mm receipt and keeps the cost it was sold at, so profit reports
             stay right when prices change.

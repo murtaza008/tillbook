@@ -147,9 +147,11 @@ export function DataTable({
             )}
 
             {!isLoading &&
-              rows.map((row) => (
+              rows.map((row, index) => (
                 <TR
                   key={row.id}
+                  className="animate-rise-in"
+                  style={{ animationDelay: `${Math.min(index, 15) * 18}ms` }}
                   interactive={Boolean(onRowClick)}
                   tabIndex={onRowClick ? 0 : undefined}
                   aria-label={onRowClick && rowLabel ? rowLabel(row.original) : undefined}

@@ -4,6 +4,7 @@ import { Undo2 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
 import { PAYMENT_METHOD_LABELS, RETURN_REASONS } from '@tillbook/shared/constants';
 import { Page } from '@/components/layout/Page';
+import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { Button } from '@/components/ui/Button';
 import { DataTable } from '@/components/ui/DataTable';
 import { DateRangeFilter } from '@/components/ui/DateRangeFilter';
@@ -15,6 +16,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { returnsListQuery } from '@/features/sales/api';
 import { FindInvoiceDialog } from '@/features/sales/FindInvoiceDialog';
 import { toApiQuery, useListParams } from '@/hooks/useListParams';
+import { Preview, ReturnPreview } from '@/features/previews/Previews';
 import { useMoney } from '@/hooks/useMoney';
 import { rangeToInstants } from '@/lib/dates';
 import { formatDateTime } from '@/lib/format';
@@ -52,8 +54,10 @@ export default function ReturnsPage() {
     {
       accessorKey: 'number',
       header: 'Return',
-      cell: ({ getValue }) => (
-        <span className="font-mono font-medium whitespace-nowrap">{getValue()}</span>
+      cell: ({ row }) => (
+        <Preview content={<ReturnPreview ret={row.original} />}>
+          <span className="font-mono font-medium whitespace-nowrap">{row.original.number}</span>
+        </Preview>
       ),
     },
     {
@@ -134,13 +138,17 @@ export default function ReturnsPage() {
       <div className="flex flex-col gap-4">
         <dl className="grid grid-cols-2 divide-x divide-border rounded-lg border border-border bg-surface sm:w-fit sm:min-w-96">
           {[
-            ['Returns', summary ? summary.count.toLocaleString('en-US') : null],
-            ['Refunded', summary ? format(summary.totalRefund) : null],
-          ].map(([label, value]) => (
+            ['Returns', summary?.count, (n) => n.toLocaleString('en-US')],
+            ['Refunded', summary?.totalRefund, format],
+          ].map(([label, value, fmt]) => (
             <div key={label} className="flex flex-col gap-0.5 px-4 py-3">
               <dt className="text-sm text-fg-muted">{label}</dt>
               <dd className="text-lg font-semibold tabular-nums">
-                {value ?? <Skeleton className="mt-1 h-5 w-20" />}
+                {value === undefined || value === null ? (
+                  <Skeleton className="mt-1 h-5 w-20" />
+                ) : (
+                  <AnimatedNumber value={value} format={fmt} />
+                )}
               </dd>
             </div>
           ))}

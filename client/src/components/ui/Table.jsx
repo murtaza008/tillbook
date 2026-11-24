@@ -37,7 +37,10 @@ export function TR({ className, interactive = false, selected = false, ...props 
       className={cn(
         'group/row',
         interactive &&
-          'cursor-pointer transition-colors duration-100 hover:bg-bg focus-visible:bg-bg focus-visible:outline-offset-[-2px]',
+          'cursor-pointer transition-colors duration-150 hover:bg-hover focus-visible:bg-hover focus-visible:outline-offset-[-2px]',
+        // An accent edge on the row under the pointer.
+        interactive &&
+          '[&>td:first-child]:transition-shadow [&>td:first-child]:duration-150 hover:[&>td:first-child]:shadow-[inset_2px_0_0_var(--c-accent)]',
         selected && 'bg-accent-tint/60',
         className,
       )}

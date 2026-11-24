@@ -358,6 +358,22 @@
   scrollbar-color: var(--c-border-strong) transparent;
 }
 
+/* Sign-in page: the receipt prints out of its slot, then floats. */
+@keyframes receipt-print {
+  from {
+    transform: translateY(-102%);
+  }
+}
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1.5deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(-1deg);
+  }
+}
+
 /* Data appearing: bars grow from their start, lines draw themselves on (pathLength=1). */
 @keyframes bar-grow {
   from {

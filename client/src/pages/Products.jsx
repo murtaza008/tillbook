@@ -44,6 +44,7 @@ import { AdjustStockDialog } from '@/features/stock/AdjustStockDialog';
 import { ReceiveStockDialog } from '@/features/stock/ReceiveStockDialog';
 import { useIsAdmin } from '@/hooks/useCurrentUser';
 import { toApiQuery, useListParams } from '@/hooks/useListParams';
+import { Preview, ProductPreview } from '@/features/previews/Previews';
 import { useMoney } from '@/hooks/useMoney';
 import { cn } from '@/lib/cn';
 import { formatPercent } from '@/lib/format';
@@ -126,9 +127,11 @@ export default function ProductsPage() {
         return (
           <div className="flex min-w-0 flex-col">
             <span className="flex items-center gap-1.5">
-              <span className={cn('truncate font-medium', !p.active && 'text-fg-muted')}>
-                {p.name}
-              </span>
+              <Preview content={<ProductPreview product={p} />}>
+                <span className={cn('truncate font-medium', !p.active && 'text-fg-muted')}>
+                  {p.name}
+                </span>
+              </Preview>
               {!p.active && <Badge>Inactive</Badge>}
               {p.deletedAt && <Badge tone="danger">Deleted</Badge>}
             </span>

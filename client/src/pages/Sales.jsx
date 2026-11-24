@@ -3,6 +3,7 @@ import { ReceiptText } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
 import { PAYMENT_METHOD_LABELS, SALE_STATUS_LABELS } from '@tillbook/shared/constants';
 import { Page } from '@/components/layout/Page';
+import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { Button } from '@/components/ui/Button';
 import { DataTable } from '@/components/ui/DataTable';
 import { DateRangeFilter } from '@/components/ui/DateRangeFilter';
@@ -15,6 +16,7 @@ import { saleCashiersQuery, salesListQuery } from '@/features/sales/api';
 import { SaleStatusBadge } from '@/features/sales/SaleStatusBadge';
 import { useIsAdmin } from '@/hooks/useCurrentUser';
 import { toApiQuery, useListParams } from '@/hooks/useListParams';
+import { Preview, SalePreview } from '@/features/previews/Previews';
 import { useMoney } from '@/hooks/useMoney';
 import { cn } from '@/lib/cn';
 import { rangeToInstants } from '@/lib/dates';
@@ -33,12 +35,13 @@ const STATUS_OPTIONS = [
 
 function Summary({ summary, isAdmin, loading }) {
   const { format } = useMoney();
+  const count = (n) => n.toLocaleString('en-US');
   const items = [
-    ['Sales', summary ? summary.count.toLocaleString('en-US') : null],
-    ['Takings', summary ? format(summary.total) : null],
-    ['Refunds', summary ? format(summary.refunded) : null],
-    ['Net sales', summary ? format(summary.total - summary.refunded) : null],
-    ...(isAdmin ? [['Profit', summary ? format(summary.profit) : null]] : []),
+    ['Sales', summary?.count, count],
+    ['Takings', summary?.total, format],
+    ['Refunds', summary?.refunded, format],
+    ['Net sales', summary && summary.total - summary.refunded, format],
+    ...(isAdmin ? [['Profit', summary?.profit, format]] : []),
   ];
   return (
     <dl
@@ -48,11 +51,15 @@ function Summary({ summary, isAdmin, loading }) {
       )}
       aria-busy={loading || undefined}
     >
-      {items.map(([label, value]) => (
+      {items.map(([label, value, fmt]) => (
         <div key={label} className="flex flex-col gap-0.5 px-4 py-3">
           <dt className="text-sm text-fg-muted">{label}</dt>
           <dd className="text-lg font-semibold tabular-nums">
-            {value ?? <Skeleton className="mt-1 h-5 w-20" />}
+            {value === undefined || value === null ? (
+              <Skeleton className="mt-1 h-5 w-20" />
+            ) : (
+              <AnimatedNumber value={value} format={fmt} />
+            )}
           </dd>
         </div>
       ))}
@@ -83,8 +90,10 @@ export default function SalesPage() {
     {
       accessorKey: 'invoiceNo',
       header: 'Invoice',
-      cell: ({ getValue }) => (
-        <span className="font-mono font-medium whitespace-nowrap">{getValue()}</span>
+      cell: ({ row }) => (
+        <Preview content={<SalePreview sale={row.original} />}>
+          <span className="font-mono font-medium whitespace-nowrap">{row.original.invoiceNo}</span>
+        </Preview>
       ),
     },
     {

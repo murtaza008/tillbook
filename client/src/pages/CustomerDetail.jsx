@@ -22,6 +22,7 @@ import { SaleStatusBadge } from '@/features/sales/SaleStatusBadge';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { toApiQuery, useListParams } from '@/hooks/useListParams';
 import { useMoney } from '@/hooks/useMoney';
+import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { cn } from '@/lib/cn';
 import { formatDate, formatDateTime, formatRelative } from '@/lib/format';
 import { PageTitle } from '@/components/ui/PageTitle';
@@ -258,10 +259,10 @@ export default function CustomerDetailPage() {
           label="Total spent"
           sub={c.summary.refunded ? `after ${format(c.summary.refunded)} refunded` : undefined}
         >
-          {format(c.totalSpent)}
+          <AnimatedNumber value={c.totalSpent} format={format} />
         </Stat>
         <Stat label="Visits" sub={`${c.summary.items} items bought`}>
-          {c.visits}
+          <AnimatedNumber value={c.visits} />
         </Stat>
         <Stat label="Average sale">{c.visits ? format(c.summary.averageSale) : '—'}</Stat>
         <Stat
@@ -270,7 +271,11 @@ export default function CustomerDetailPage() {
         >
           {c.lastPurchaseAt ? formatRelative(c.lastPurchaseAt) : 'Never'}
         </Stat>
-        {isAdmin && <Stat label="Profit">{format(c.summary.profit)}</Stat>}
+        {isAdmin && (
+          <Stat label="Profit">
+            <AnimatedNumber value={c.summary.profit} format={format} />
+          </Stat>
+        )}
       </dl>
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">

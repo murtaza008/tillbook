@@ -60,18 +60,28 @@ The app and its API run together on Vercel. After a quiet spell the first reques
 
 - Live updates: a sale on one till updates the dashboard and stock on every other screen (Socket.IO on a Node server, short polling on Vercel)
 - Command palette (<kbd>Ctrl</kbd>+<kbd>K</kbd>) to jump to any page, product or invoice
-- WCAG 2.1 AA: checked by an automated accessibility test on every page and dialog; fully usable with the keyboard
+- Light and dark themes (or follow the system), switched with a reveal that spreads from the button; receipts always print light
+- Hover any product, invoice, customer, number or chart bar for its details: the breakdown behind a KPI, a day in a report, a product's margin and stock
+- Motion that helps rather than decorates: page transitions, numbers that count to their new value, charts that draw in, a "+1" that flies to the cart; all off with reduced motion
+- Pages load before they're opened (preloaded while idle and on hover), so moving around the app is instant
+- WCAG 2.1 AA in both themes: checked by an automated accessibility test on every page and dialog; fully usable with the keyboard
+
+**Landing page**
+
+- A scroll-driven 3D story of a sale (three.js): products float round a till, one is scanned, the receipt prints, the shelf runs low, and the boxes rise into a sales chart; hover a box for its price and stock
+- Real screenshots of the app in the visitor's theme, feature cards with small live demos, smooth inertial scrolling
+- The 3D scene loads after the headline, pauses off screen and falls back to a still image without WebGL
 
 ## Stack
 
-| Layer   | Technology                                                                                                                                                    |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Client  | React 19 with the React Compiler, Vite 8, React Router 8, TanStack Query 5, TanStack Table 9, Tailwind CSS 4, Radix UI, React Hook Form + Zod, Recharts, cmdk |
-| Server  | Node.js, Express 5, Mongoose 9, Socket.IO, pdfkit, ExcelJS, SheetJS, pino, helmet                                                                             |
-| Data    | MongoDB Atlas (replica set, so multi-document transactions)                                                                                                   |
-| Shared  | `@tillbook/shared`: money maths, sale totals, Zod schemas and constants used by both client and server                                                        |
-| Testing | Vitest, Supertest, mongodb-memory-server, Playwright, axe-core                                                                                                |
-| Hosting | One Vercel project (static client on the CDN, Express API as a Vercel Function), MongoDB Atlas, daily demo reset with Vercel Cron                             |
+| Layer   | Technology                                                                                                                                                                                                 |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Client  | React 19 with the React Compiler, Vite 8, React Router 8, TanStack Query 5, TanStack Table 9, Tailwind CSS 4, Radix UI, React Hook Form + Zod, Recharts, cmdk, Motion, three.js + React Three Fiber, Lenis |
+| Server  | Node.js, Express 5, Mongoose 9, Socket.IO, pdfkit, ExcelJS, SheetJS, pino, helmet                                                                                                                          |
+| Data    | MongoDB Atlas (replica set, so multi-document transactions)                                                                                                                                                |
+| Shared  | `@tillbook/shared`: money maths, sale totals, Zod schemas and constants used by both client and server                                                                                                     |
+| Testing | Vitest, Supertest, mongodb-memory-server, Playwright, axe-core                                                                                                                                             |
+| Hosting | One Vercel project (static client on the CDN, Express API as a Vercel Function), MongoDB Atlas, daily demo reset with Vercel Cron                                                                          |
 
 Everything is plain JavaScript (ES modules, JSX), with Zod schemas at every boundary.
 
