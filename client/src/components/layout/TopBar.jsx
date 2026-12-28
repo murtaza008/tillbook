@@ -26,7 +26,7 @@ export function TopBar({
       <button
         type="button"
         onClick={onOpenPalette}
-        className="group flex h-9 w-full max-w-110 items-center gap-2.5 rounded-lg border border-border bg-bg px-3 text-left text-base text-fg-muted transition-[border-color,background-color,box-shadow] duration-200 hover:border-border-strong hover:bg-surface hover:shadow-card"
+        className="group flex h-9 w-full max-w-110 min-w-0 items-center gap-2.5 rounded-lg border border-border bg-bg px-3 text-left text-base text-fg-muted transition-[border-color,background-color,box-shadow] duration-200 hover:border-border-strong hover:bg-surface hover:shadow-card"
       >
         <Search
           size={16}

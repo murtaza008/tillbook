@@ -195,7 +195,7 @@ export function StoryStage({ hero }) {
       {/* The scene spans the whole section and stays pinned while the text scrolls over it:
           a band at the top on phones, the full screen on desktop (pictured on the right). */}
       <div className="pointer-events-none absolute inset-0">
-        <div className="sticky top-14 h-[48svh] lg:top-0 lg:h-dvh">
+        <div className="sticky top-14 h-[38svh] lg:top-0 lg:h-dvh">
           <div
             className={cn(
               'absolute inset-0 transition-opacity duration-1000 ease-out',
@@ -250,8 +250,11 @@ export function StoryStage({ hero }) {
 
       <div className="relative mx-auto max-w-[1240px] px-4 md:px-6">
         <div className="lg:max-w-[42%]">
-          <div className="flex min-h-[calc(100svh-3.5rem)] items-end pb-10 lg:min-h-dvh lg:items-center lg:pb-0">
-            <div className="w-full max-lg:-mx-4 max-lg:bg-bg max-lg:px-4 max-lg:pt-6">{hero}</div>
+          {/* On phones the headline starts below the scene, so it never covers it. */}
+          <div className="flex min-h-[calc(100svh-3.5rem)] items-end pb-10 max-lg:pt-[38svh] lg:min-h-dvh lg:items-center lg:pb-0">
+            <div className="w-full max-lg:-mx-4 max-lg:w-[calc(100%+2rem)] max-lg:bg-bg max-lg:px-4 max-lg:pt-6">
+              {hero}
+            </div>
           </div>
           {STORY.map((item) => (
             <div
@@ -259,7 +262,7 @@ export function StoryStage({ hero }) {
               id={item.id}
               className="flex min-h-svh items-end pb-14 lg:min-h-dvh lg:items-center lg:pb-0"
             >
-              <div className="w-full max-lg:-mx-4 max-lg:bg-bg max-lg:px-4 max-lg:pt-6">
+              <div className="w-full max-lg:-mx-4 max-lg:w-[calc(100%+2rem)] max-lg:bg-bg max-lg:px-4 max-lg:pt-6">
                 <StoryStep item={item} />
               </div>
             </div>

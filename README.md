@@ -2,7 +2,7 @@
 
 Tillbook is inventory and point of sale for small retail shops: a fast, keyboard-first till that scans barcodes, takes cash, card or bank transfer, and prints an 80 mm receipt or an A4 invoice, backed by a stock ledger that records every unit in and out. Owners get a live dashboard, sales and product reports with Excel export, customer history and an activity log of every change. Staff can run the till and handle returns but never see buying prices or profit, and the API enforces that on every endpoint.
 
-**[Live demo →](https://tillbook.vercel.app)** · one click signs you in as the shop owner or as a cashier. The demo shop resets every morning with 90 days of history that ends today.
+**[Live demo →](https://tillbook-navy.vercel.app)** · one click signs you in as the shop owner or as a cashier. The demo shop resets every morning with 90 days of history that ends today.
 
 | Demo account | Email                     | Password        |
 | ------------ | ------------------------- | --------------- |

@@ -6,17 +6,17 @@ import { cn } from '@/lib/cn';
 
 function CostVisual() {
   const row = (who, cost, margin, hidden) => (
-    <div className="flex items-center gap-3 rounded-md border border-border bg-surface px-3 py-2.5 text-sm shadow-card">
-      <span className="w-12 shrink-0 text-xs font-medium text-fg-muted">{who}</span>
+    <div className="flex items-center gap-2 rounded-md border border-border bg-surface px-3 py-2.5 text-sm shadow-card sm:gap-3">
+      <span className="w-10 shrink-0 text-xs font-medium text-fg-muted sm:w-12">{who}</span>
       <span className="flex-1 truncate font-medium">Braided USB-C cable 2m</span>
       <span className="tabular-nums">$17.99</span>
       {hidden ? (
-        <span className="flex w-28 items-center justify-end gap-1.5 text-fg-muted">
+        <span className="flex shrink-0 items-center justify-end gap-1.5 text-fg-muted sm:w-28">
           <Lock size={13} strokeWidth={2} aria-hidden="true" />
           Admin only
         </span>
       ) : (
-        <span className="w-28 text-right text-fg-secondary tabular-nums">
+        <span className="shrink-0 text-right text-fg-secondary tabular-nums sm:w-28">
           {cost} · <span className="text-accent">{margin}</span>
         </span>
       )}
@@ -243,7 +243,7 @@ export function FeatureGrid() {
           </h2>
         </m.div>
 
-        <div className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-6">
+        <div className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-6">
           {FEATURES.map(({ icon: Icon, title, text, visual: Visual, span }, i) => (
             <m.article
               key={title}
@@ -252,7 +252,7 @@ export function FeatureGrid() {
               viewport={{ once: true, amount: 0.3 }}
               transition={{ duration: 0.8, delay: (i % 3) * 0.08, ease: [0.16, 1, 0.3, 1] }}
               className={cn(
-                'group flex flex-col justify-between gap-6 rounded-xl border border-border bg-bg p-6 transition-[border-color,box-shadow,translate] duration-300 ease-out-expo hover:-translate-y-1 hover:border-border-strong hover:shadow-lift',
+                'group flex flex-col justify-between gap-6 rounded-xl border border-border bg-bg p-5 transition-[border-color,box-shadow,translate] duration-300 ease-out-expo hover:-translate-y-1 hover:border-border-strong hover:shadow-lift sm:p-6',
                 span,
               )}
             >

@@ -93,7 +93,7 @@ export function LandingHeader() {
             <Button variant="primary" asChild>
               <Link to={homePathForRole(user.role)}>
                 Open Tillbook
-                <ArrowRight strokeWidth={1.75} />
+                <ArrowRight strokeWidth={1.75} className="max-sm:hidden" />
               </Link>
             </Button>
           ) : (

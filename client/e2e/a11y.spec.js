@@ -60,7 +60,22 @@ async function expectAccessible(page, name) {
   expect(problems, problems.join('\n')).toEqual([]);
 }
 
-const settle = (page) => page.waitForLoadState('networkidle');
+/** Loaded, and entrance animations are over: half-faded text would fail the contrast check. */
+async function settle(page) {
+  await page.waitForLoadState('networkidle');
+  await page
+    .waitForFunction(
+      () =>
+        !document
+          .getAnimations()
+          .some(
+            (a) => a.playState === 'running' && a.effect.getComputedTiming().endTime !== Infinity,
+          ),
+      null,
+      { timeout: 5_000 },
+    )
+    .catch(() => {}); // still moving after 5 s: scan it as it is
+}
 
 // Every check runs in both themes: each colour token has a light and a dark value.
 for (const theme of ['light', 'dark']) {
