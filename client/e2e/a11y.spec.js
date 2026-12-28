@@ -45,8 +45,24 @@ test.beforeAll(async ({ baseURL }) => {
   await api.dispose();
 });
 
+/** Entrance animations are over: half-faded text would fail the contrast check. */
+const animationsDone = (page) =>
+  page
+    .waitForFunction(
+      () =>
+        !document
+          .getAnimations()
+          .some(
+            (a) => a.playState === 'running' && a.effect.getComputedTiming().endTime !== Infinity,
+          ),
+      null,
+      { timeout: 5_000 },
+    )
+    .catch(() => {}); // still moving after 5 s: scan it as it is
+
 /** Fail with a readable list: rule, impact, and the elements that break it. */
 async function expectAccessible(page, name) {
+  await animationsDone(page);
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
@@ -60,22 +76,10 @@ async function expectAccessible(page, name) {
   expect(problems, problems.join('\n')).toEqual([]);
 }
 
-/** Loaded, and entrance animations are over: half-faded text would fail the contrast check. */
-async function settle(page) {
-  await page.waitForLoadState('networkidle');
-  await page
-    .waitForFunction(
-      () =>
-        !document
-          .getAnimations()
-          .some(
-            (a) => a.playState === 'running' && a.effect.getComputedTiming().endTime !== Infinity,
-          ),
-      null,
-      { timeout: 5_000 },
-    )
-    .catch(() => {}); // still moving after 5 s: scan it as it is
-}
+const settle = (page) => page.waitForLoadState('networkidle');
+
+// The scans judge pages at rest, so motion is reduced.
+test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
 // Every check runs in both themes: each colour token has a light and a dark value.
 for (const theme of ['light', 'dark']) {
